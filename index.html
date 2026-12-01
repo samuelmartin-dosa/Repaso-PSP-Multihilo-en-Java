@@ -1,0 +1,2511 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repaso PSP · Multihilo</title>
+<meta name="description" content="Herramienta de repaso de programación multihilo en Java (PSP, 2.º DAM): estudio, visualizaciones, tarjetas y test.">
+<style>
+:root{
+  --bg:#f7f7f5; --surface:#ffffff; --surface2:#f0f0ec; --border:#d9d9d2;
+  --text:#1d1d1b; --muted:#5b5b55; --accent:#1f5fae; --accent-soft:#e3ecf8;
+  --ok:#1b7a3d; --ok-soft:#e2f3e7; --bad:#b3261e; --bad-soft:#fbe7e5;
+  --warn:#8a5a00; --warn-soft:#fdf1d8; --wait:#6a3fb0; --wait-soft:#efe7fb;
+  --code-bg:#f3f3ef; --kw:#7a2fb0; --str:#1b7a3d; --num:#a14d00; --com:#6b6b66; --type:#1f5fae; --ann:#a14d00; --fn:#8a3b12;
+  --radius:10px; --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);
+  --mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#151614; --surface:#1e1f1c; --surface2:#262723; --border:#3a3b36;
+    --text:#ececE8; --muted:#a9a9a1; --accent:#7fb0f0; --accent-soft:#1f2d42;
+    --ok:#6fd08f; --ok-soft:#18321f; --bad:#ff8a80; --bad-soft:#3a1d1b;
+    --warn:#f0c060; --warn-soft:#3a2f14; --wait:#c3a6f5; --wait-soft:#2c2340;
+    --code-bg:#1a1b19; --kw:#d2a8ff; --str:#8fd6a0; --num:#f0b070; --com:#8b8b84; --type:#8ab8f5; --ann:#f0b070; --fn:#f0a080;
+    --shadow:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151614; --surface:#1e1f1c; --surface2:#262723; --border:#3a3b36;
+  --text:#ececE8; --muted:#a9a9a1; --accent:#7fb0f0; --accent-soft:#1f2d42;
+  --ok:#6fd08f; --ok-soft:#18321f; --bad:#ff8a80; --bad-soft:#3a1d1b;
+  --warn:#f0c060; --warn-soft:#3a2f14; --wait:#c3a6f5; --wait-soft:#2c2340;
+  --code-bg:#1a1b19; --kw:#d2a8ff; --str:#8fd6a0; --num:#f0b070; --com:#8b8b84; --type:#8ab8f5; --ann:#f0b070; --fn:#f0a080;
+  --shadow:none; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 var(--sans)}
+a{color:var(--accent)}
+code,pre,kbd,.codigo-viz,.lineas button{font-family:var(--mono);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+code,pre,kbd{font-size:.9em}
+[tabindex="-1"]:focus{outline:none}
+:not(pre)>code{background:var(--code-bg);border:1px solid var(--border);border-radius:5px;padding:.05em .35em;white-space:nowrap}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.skip{position:absolute;left:-999px;top:0;background:var(--surface);padding:8px 12px;z-index:100}
+.skip:focus{left:8px;top:8px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* cabecera */
+header.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border)}
+.top-in{max-width:1280px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:8px 16px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.02rem;margin-right:auto;line-height:1.2}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:.78rem}
+nav.modos{display:flex;gap:4px;flex-wrap:wrap}
+nav.modos a{padding:7px 12px;border-radius:8px;text-decoration:none;color:var(--text);font-weight:500;font-size:.95rem}
+nav.modos a:hover{background:var(--surface2)}
+nav.modos a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:7px 12px;font-size:.92rem;line-height:1.2;text-decoration:none;color:var(--text)}
+.btn:hover:not(:disabled){background:var(--surface2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.prim{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.prim:hover:not(:disabled){filter:brightness(1.08);background:var(--accent)}
+.btn.small{padding:4px 9px;font-size:.84rem}
+.btn.ok{border-color:var(--ok);color:var(--ok)}
+.btn.bad{border-color:var(--bad);color:var(--bad)}
+
+main{max-width:1280px;margin:0 auto;padding:16px}
+.modo[hidden]{display:none!important}
+.aviso-storage{max-width:1280px;margin:8px auto 0;padding:8px 16px;font-size:.88rem;color:var(--warn);}
+
+/* estudio */
+.estudio{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+.indice{position:sticky;top:72px;max-height:calc(100vh - 90px);overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px}
+.indice h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:4px 8px 8px}
+.indice ol{list-style:none;margin:0;padding:0}
+.indice a{display:flex;gap:8px;padding:6px 8px;border-radius:7px;text-decoration:none;color:var(--text);font-size:.92rem;line-height:1.3}
+.indice a:hover{background:var(--surface2)}
+.indice a[aria-current="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.indice .n{font-family:var(--mono);color:var(--muted);min-width:1.6em;text-align:right}
+.indice .visto{margin-left:auto;color:var(--ok);font-size:.8rem}
+.btn-indice{display:none}
+.apartado{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px 24px;box-shadow:var(--shadow)}
+.apartado[hidden]{display:none}
+.apartado h2{margin:0 0 12px;font-size:1.5rem;line-height:1.25}
+.apartado h2 .num{color:var(--muted);font-weight:500}
+.apartado h3{font-size:1.1rem;margin:26px 0 8px}
+.apartado p,.apartado li{max-width:78ch}
+.apartado ul,.apartado ol{padding-left:1.3em}
+.apartado li{margin:4px 0}
+.tabla{overflow-x:auto;margin:12px 0;border:1px solid var(--border);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--surface2);font-weight:600}
+tr:last-child td{border-bottom:0}
+td code{white-space:normal}
+.ojo{border:1px solid var(--warn);background:var(--warn-soft);border-left-width:5px;border-radius:8px;padding:10px 16px;margin:20px 0 4px}
+.ojo h3{margin:4px 0 6px;font-size:1rem;color:var(--warn)}
+.ojo ul{margin:4px 0}
+.nota{border-left:4px solid var(--accent);background:var(--accent-soft);padding:8px 14px;border-radius:6px;margin:12px 0}
+.pie-apartado{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:28px;padding-top:16px;border-top:1px solid var(--border)}
+.pie-apartado .grupo{display:flex;gap:8px;flex-wrap:wrap}
+
+/* código */
+.codigo{position:relative;margin:12px 0;border:1px solid var(--border);border-radius:8px;background:var(--code-bg)}
+.codigo pre{margin:0;padding:12px 14px;overflow-x:auto;font-size:.86rem;line-height:1.5;tab-size:4}
+.codigo .copiar{position:absolute;top:6px;right:6px;opacity:.85}
+.codigo .etq{position:absolute;top:-1px;left:10px;transform:translateY(-50%);background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:0 6px;font-size:.7rem;color:var(--muted);font-family:var(--mono)}
+.tk-kw{color:var(--kw);font-weight:600}.tk-str{color:var(--str)}.tk-num{color:var(--num)}.tk-com{color:var(--com);font-style:italic}.tk-type{color:var(--type)}.tk-ann{color:var(--ann)}.tk-fn{color:var(--fn)}
+
+/* visualizaciones */
+.viz{border:1px solid var(--border);border-radius:var(--radius);margin:20px 0;background:var(--surface);overflow:hidden}
+.viz-cab{padding:10px 16px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.viz-cab h3{margin:0;font-size:1.02rem}
+.viz-cab .sub{color:var(--muted);font-size:.86rem}
+.viz-body{padding:14px 16px}
+.viz-controles{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px;border-top:1px solid var(--border);background:var(--surface2)}
+.viz-controles .sep{flex:1}
+.viz-controles label{font-size:.86rem;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.viz-controles select{padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface)}
+.viz-opciones{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:12px;font-size:.92rem}
+.viz-opciones fieldset{border:0;padding:0;margin:0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.viz-opciones legend{float:left;margin-right:6px;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:6px 10px;font-size:.88rem;border-right:1px solid var(--border)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface);font-weight:600}
+.explica{border-top:1px solid var(--border);padding:10px 16px;min-height:3.2em;font-size:.95rem}
+.explica .paso{font-family:var(--mono);color:var(--muted);font-size:.8rem;margin-right:6px}
+.explica.alerta{background:var(--bad-soft)}
+.explica.exito{background:var(--ok-soft)}
+.historial{max-height:140px;overflow:auto;margin:0;padding:6px 16px 10px 36px;font-size:.84rem;color:var(--muted);border-top:1px dashed var(--border)}
+.historial:empty{display:none}
+.historial li{margin:2px 0}
+
+.hilos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.hilo{border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface);font-size:.88rem;transition:background .2s,border-color .2s}
+.hilo .nom{font-weight:700;display:flex;justify-content:space-between;gap:6px}
+.hilo .det{color:var(--muted);font-family:var(--mono);font-size:.8rem;margin-top:3px;min-height:1.2em}
+.hilo.activo{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.est{display:inline-block;font-family:var(--mono);font-size:.72rem;font-weight:700;padding:1px 6px;border-radius:5px;border:1px solid;white-space:nowrap}
+.est-NEW{color:var(--muted);border-color:var(--muted)}
+.est-RUNNABLE{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+.est-BLOCKED{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+.est-WAITING{color:var(--wait);border-color:var(--wait);background:var(--wait-soft)}
+.est-TIMED_WAITING{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+.est-TERMINATED{color:var(--muted);border-color:var(--border);background:var(--surface2)}
+.marcador{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}
+.marcador .dato{border:1px solid var(--border);border-radius:8px;padding:6px 12px;background:var(--surface2);min-width:120px}
+.marcador .dato b{display:block;font-size:1.35rem;font-family:var(--mono)}
+.marcador .dato span{font-size:.8rem;color:var(--muted)}
+.dato.malo b{color:var(--bad)} .dato.bueno b{color:var(--ok)}
+
+.codigo-viz{font-family:var(--mono);font-size:.82rem;background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:6px 0;overflow-x:auto}
+.codigo-viz .ln{display:flex;gap:8px;padding:1px 10px;white-space:pre;min-height:1.5em;align-items:center}
+.codigo-viz .ln.act{background:var(--accent-soft)}
+.codigo-viz .ln.mal{background:var(--bad-soft)}
+.codigo-viz .marcas{margin-left:auto;display:flex;gap:4px;padding-left:12px}
+.chip{display:inline-block;font-family:var(--mono);font-size:.72rem;padding:1px 6px;border-radius:10px;background:var(--accent);color:var(--surface);font-weight:700;white-space:nowrap}
+.chip.gris{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+
+.fichas{display:flex;gap:6px;flex-wrap:wrap;min-height:30px;align-items:center}
+.ficha{width:26px;height:26px;border-radius:50%;border:2px solid var(--accent);background:var(--accent);display:inline-grid;place-items:center;color:var(--surface);font-size:.7rem;font-weight:700}
+.ficha.vacia{background:transparent;border-style:dashed;border-color:var(--border);color:var(--muted)}
+.sem{border:1px solid var(--border);border-radius:8px;padding:8px 12px;background:var(--surface2)}
+.sem h4{margin:0 0 6px;font-family:var(--mono);font-size:.9rem;display:flex;justify-content:space-between;gap:8px}
+.sem .cola{font-size:.8rem;color:var(--muted);margin-top:6px}
+.sems{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}
+
+.buffer{display:flex;gap:8px;margin:10px 0 36px;flex-wrap:wrap}
+.celda{position:relative;width:118px;height:56px;border:2px solid var(--border);border-radius:8px;display:grid;place-items:center;font-family:var(--mono);font-size:.8rem;background:var(--surface);text-align:center}
+.celda.llena{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.celda .idx{position:absolute;top:2px;left:6px;font-size:.66rem;color:var(--muted)}
+.celda .ptr{position:absolute;top:100%;left:0;right:0;margin-top:3px;font-size:.68rem;line-height:1.15;text-align:center;color:var(--muted);font-weight:600}
+.gantt h4 code{white-space:normal;word-break:break-word}
+.codigo pre{padding-top:30px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cols2 h4{margin:6px 0;font-size:.9rem}
+
+/* estados */
+.estados-wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.estados-svg{width:100%;height:auto;display:block}
+.estados-svg .nodo rect{fill:var(--surface);stroke:var(--border);stroke-width:2}
+.estados-svg .nodo text{fill:var(--text);font:700 15px var(--mono);text-anchor:middle;dominant-baseline:middle}
+.estados-svg .nodo.act rect{stroke:var(--accent);stroke-width:4;fill:var(--accent-soft)}
+.estados-svg .arista path{stroke:var(--muted);stroke-width:2;fill:none}
+.estados-svg .arista .hit{stroke:transparent;stroke-width:18;cursor:pointer}
+.estados-svg .arista circle{fill:var(--surface);stroke:var(--muted);stroke-width:1.5;cursor:pointer}
+.estados-svg .arista text{fill:var(--text);font:700 13px var(--sans);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.estados-svg .arista.sel path:not(.hit){stroke:var(--accent);stroke-width:3.5}
+.estados-svg .arista.sel circle{fill:var(--accent);stroke:var(--accent)}
+.estados-svg .arista.sel text{fill:var(--surface)}
+.estados-svg marker path{fill:var(--muted)}
+.estados-svg #fl-sel path{fill:var(--accent)}
+.trans-lista{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.trans-lista button{width:100%;text-align:left;border:1px solid var(--border);background:var(--surface);border-radius:7px;padding:5px 8px;font-size:.84rem;display:flex;gap:8px;align-items:center}
+.trans-lista button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.trans-lista .bola{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--muted);font-size:.72rem;font-weight:700;flex:none}
+.detalle-trans{margin-top:10px;border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:var(--surface2);font-size:.9rem}
+
+/* línea de tiempo */
+.gantt{position:relative;margin:8px 0 4px}
+.gantt .fila{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:8px;min-height:22px}
+.gantt .fila .et{font-family:var(--mono);font-size:.74rem;color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gantt .pista{position:relative;height:18px;background:var(--surface2);border-radius:4px}
+.gantt .barra{position:absolute;top:2px;bottom:2px;border-radius:3px;background:var(--accent);color:var(--surface);font:700 .64rem var(--mono);display:grid;place-items:center;overflow:hidden;white-space:nowrap;border:1px solid var(--surface)}
+.gantt .barra.b2{background:var(--ok)}
+.gantt .barra.curso{background:repeating-linear-gradient(45deg,var(--accent),var(--accent) 5px,var(--accent-soft) 5px,var(--accent-soft) 9px);color:var(--text)}
+.gantt .barra.espera{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
+.gantt .ahora{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);pointer-events:none;transition:left .3s}
+.gantt .eje{display:grid;grid-template-columns:150px 1fr;gap:8px;font-size:.7rem;color:var(--muted);font-family:var(--mono)}
+.gantt .eje .marcas{position:relative;height:16px}
+.gantt .eje .marcas span{position:absolute;transform:translateX(-50%)}
+.gantt h4{margin:14px 0 4px;font-size:.92rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gantt h4 .t{font-family:var(--mono);font-weight:500;color:var(--muted)}
+.cola-tareas{display:flex;gap:4px;flex-wrap:wrap;min-height:24px;align-items:center;font-size:.82rem}
+
+/* tarjetas */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);max-width:860px;margin:0 auto}
+.panel h2{margin-top:0}
+.fila-ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.fila-ctrl label{font-size:.92rem}
+.fila-ctrl select{padding:6px 8px;border:1px solid var(--border);border-radius:7px;background:var(--surface)}
+.tarjeta{perspective:1200px;margin:16px 0}
+.tarjeta-in{position:relative;min-height:240px;transition:transform .45s;transform-style:preserve-3d}
+.tarjeta.girada .tarjeta-in{transform:rotateY(180deg)}
+.cara{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--border);border-radius:12px;padding:20px 22px;background:var(--surface);display:flex;flex-direction:column;overflow:auto}
+.cara.detras{transform:rotateY(180deg);background:var(--surface2)}
+.cara .tipo{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.cara .txt{font-size:1.12rem;margin:auto 0}
+.cara .txt pre{white-space:pre-wrap;font-size:.85rem;background:var(--code-bg);padding:8px;border-radius:6px;border:1px solid var(--border)}
+.barra-prog{height:10px;background:var(--surface2);border-radius:5px;overflow:hidden;border:1px solid var(--border)}
+.barra-prog i{display:block;height:100%;background:var(--ok)}
+.contadores{display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
+.etq-estado{font-size:.78rem;font-weight:700;padding:1px 7px;border-radius:5px;border:1px solid}
+.etq-sabe{color:var(--ok);border-color:var(--ok)} .etq-repasar{color:var(--warn);border-color:var(--warn)} .etq-nueva{color:var(--muted);border-color:var(--border)}
+
+/* test */
+.preg-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:.84rem;color:var(--muted);align-items:center}
+.preg-meta .tag{border:1px solid var(--border);border-radius:5px;padding:1px 7px;background:var(--surface2)}
+.enunciado{font-size:1.1rem;font-weight:600;margin:12px 0}
+.opciones{display:grid;gap:8px;margin:12px 0;padding:0;list-style:none}
+.opcion{width:100%;text-align:left;border:1.5px solid var(--border);background:var(--surface);border-radius:9px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;line-height:1.4}
+.opcion:hover:not(:disabled){border-color:var(--accent)}
+.opcion .letra{font-family:var(--mono);font-weight:700;min-width:1.5em;color:var(--muted)}
+.opcion .marca{margin-left:auto;font-weight:700;white-space:nowrap;padding-left:8px}
+.opcion.correcta{border-color:var(--ok);background:var(--ok-soft)}
+.opcion.correcta .marca{color:var(--ok)}
+.opcion.incorrecta{border-color:var(--bad);background:var(--bad-soft)}
+.opcion.incorrecta .marca{color:var(--bad)}
+.opcion:disabled{cursor:default;opacity:1}
+.lineas{border:1px solid var(--border);border-radius:8px;background:var(--code-bg);padding:6px 0;margin:12px 0;overflow-x:auto}
+.lineas button{display:flex;width:100%;gap:10px;border:0;border-left:4px solid transparent;background:transparent;text-align:left;padding:3px 10px;font-family:var(--mono);font-size:.85rem;white-space:pre;align-items:center}
+.lineas button:hover:not(:disabled){background:var(--accent-soft)}
+.lineas .nl{color:var(--muted);min-width:2ch;text-align:right;user-select:none}
+.lineas button.correcta{background:var(--ok-soft);border-left-color:var(--ok)}
+.lineas button.incorrecta{background:var(--bad-soft);border-left-color:var(--bad)}
+.lineas .marca{margin-left:auto;font-family:var(--sans);font-weight:700;padding-left:12px}
+.ordenar{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px}
+.ordenar li{display:flex;gap:6px;align-items:center;border:1.5px solid var(--border);border-radius:8px;padding:4px 6px;background:var(--code-bg)}
+.ordenar li code{border:0;background:none;white-space:pre;flex:1;overflow-x:auto;font-size:.85rem;padding:2px}
+.ordenar li.correcta{border-color:var(--ok)} .ordenar li.incorrecta{border-color:var(--bad)}
+.ordenar .pos{font-family:var(--mono);color:var(--muted);min-width:2ch;text-align:right}
+.ordenar .marca{font-weight:700;padding:0 6px}
+.feedback{border-radius:9px;padding:12px 14px;margin:12px 0;border:1px solid}
+.feedback.ok{background:var(--ok-soft);border-color:var(--ok)}
+.feedback.mal{background:var(--bad-soft);border-color:var(--bad)}
+.feedback .tit{font-weight:700;font-size:1.05rem}
+.feedback.ok .tit{color:var(--ok)} .feedback.mal .tit{color:var(--bad)}
+.nota-final{font-size:3rem;font-weight:800;font-family:var(--mono);line-height:1}
+.resumen-ap td:last-child{white-space:nowrap}
+.barra-ap{display:inline-block;width:90px;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;vertical-align:middle;margin-right:6px;border:1px solid var(--border)}
+.barra-ap i{display:block;height:100%;background:var(--accent)}
+.grid-prog{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+.tarjeta-dato{border:1px solid var(--border);border-radius:9px;padding:12px;background:var(--surface2)}
+.tarjeta-dato b{display:block;font-size:1.6rem;font-family:var(--mono)}
+
+@media (max-width:900px){
+  .estudio{grid-template-columns:minmax(0,1fr)}
+  .indice{position:static;max-height:none;display:none}
+  .indice.abierto{display:block}
+  .btn-indice{display:inline-flex;margin-bottom:10px}
+  .estados-wrap{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  main{padding:12px 16px}
+  .apartado{padding:16px}
+  .apartado h2{font-size:1.25rem}
+  .cols2{grid-template-columns:1fr}
+  .gantt .fila,.gantt .eje{grid-template-columns:92px 1fr}
+  .celda{width:calc(33% - 6px);min-width:86px;font-size:.72rem}
+  .top-in{gap:6px}
+  nav.modos a{padding:6px 9px;font-size:.88rem}
+  .tarjeta-in{min-height:300px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+@media print{header.top,.indice,.viz-controles,.pie-apartado,.copiar{display:none!important}.estudio{display:block}.apartado[hidden]{display:block!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">Repaso PSP · Multihilo en Java<small>2.º DAM · Programación de Servicios y Procesos</small></div>
+    <nav class="modos" aria-label="Modos">
+      <a href="#estudio" data-modo="estudio">📖 Estudio</a>
+      <a href="#tarjetas" data-modo="tarjetas">🗂 Tarjetas</a>
+      <a href="#test" data-modo="test">✅ Test</a>
+      <a href="#progreso" data-modo="progreso">📊 Progreso</a>
+    </nav>
+    <button class="btn small" id="btn-tema" type="button" aria-label="Cambiar tema">◐ Tema: auto</button>
+  </div>
+</header>
+<p class="aviso-storage" id="aviso-storage" hidden>⚠ Este navegador no permite guardar datos: la herramienta funciona, pero el progreso se perderá al cerrar la página.</p>
+
+<main id="contenido" tabindex="-1">
+
+<!-- ===================== ESTUDIO ===================== -->
+<div class="modo" id="modo-estudio">
+<button class="btn btn-indice" id="btn-indice" type="button" aria-expanded="false" aria-controls="indice">☰ Apartados</button>
+<div class="estudio">
+<nav class="indice" id="indice" aria-label="Apartados">
+  <h2>Apartados</h2>
+  <ol id="lista-indice"></ol>
+</nav>
+<div id="apartados">
+
+<!-- 1 -->
+<section class="apartado" id="ap-1" data-ap="1" data-titulo="Conceptos base" aria-labelledby="t1">
+<h2 id="t1"><span class="num">1.</span> Conceptos base</h2>
+<p>Un <strong>hilo</strong> es una línea de ejecución dentro de un proceso. Todos los hilos de un proceso <strong>comparten la memoria</strong> (objetos, variables <code>static</code>), por eso pueden pisarse los datos.</p>
+<ul>
+<li><strong>main también es un hilo</strong>: nombre <code>main</code>, prioridad 5, no daemon.</li>
+<li><strong>start() no ejecuta al momento</strong>: el hilo pasa a la cola del planificador y corre cuando le toca CPU.</li>
+<li><strong>Quantum</strong>: el SO da a cada hilo un trozo de tiempo; al agotarlo, salta a otro. El orden de ejecución es <strong>impredecible</strong>: la salida sale mezclada.</li>
+<li>La <strong>JVM termina</strong> cuando acaban todos los hilos de usuario (no daemon), aunque <code>main</code> haya acabado antes.</li>
+<li><code>Thread.currentThread().getName()</code> → nombre del hilo que ejecuta esa línea.</li>
+</ul>
+<script type="text/x-java">Contador comun = new Contador();          // objeto COMPARTIDO por todos
+new MiHilo("h1", comun).start();
+new MiHilo("h2", comun).start();
+// main sigue a la vez que h1 y h2: las líneas se intercalan
+for (int i = 0; i < 100; i++)
+    System.out.println(Thread.currentThread().getName() + ":" + i);</script>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li>Llamar a <code>run()</code> en lugar de <code>start()</code> NO crea un hilo; ejecuta el código en el hilo actual.</li>
+<li>Esperar que la salida salga siempre en el mismo orden: el orden depende del planificador y es impredecible.</li>
+<li>Creer que el programa termina cuando acaba <code>main</code>: la JVM espera a todos los hilos de usuario.</li>
+</ul></aside>
+</section>
+
+<!-- 2 -->
+<section class="apartado" id="ap-2" data-ap="2" data-titulo="Cinco formas de crear un hilo" aria-labelledby="t2" hidden>
+<h2 id="t2"><span class="num">2.</span> Cinco formas de crear un hilo</h2>
+<p>Un hilo necesita saber <strong>qué hacer</strong> (su método <code>run()</code>). En la forma 1 el hilo <em>es</em> la tarea; en las formas 2 a 5 la tarea es un <code>Runnable</code> que se <strong>pasa</strong> al hilo con <code>new Thread(tarea, "nombre")</code>.</p>
+<div class="tabla"><table>
+<thead><tr><th>Forma</th><th>Sintaxis</th><th>Cuándo</th></tr></thead>
+<tbody>
+<tr><td>1. Heredar de Thread</td><td><code>class X extends Thread</code> + <code>run()</code></td><td>Ejemplos sencillos; puede usar <code>getName()</code> directamente</td></tr>
+<tr><td>2. Implementar Runnable</td><td><code>class X implements Runnable</code></td><td>Tarea con atributos; permite heredar de otra clase</td></tr>
+<tr><td>3. Clase anónima</td><td><code>new Thread(new Runnable(){ public void run(){…} })</code></td><td>Tarea de un solo uso</td></tr>
+<tr><td>4. Lambda</td><td><code>new Thread(() -&gt; { … }, "nombre")</code></td><td>La más usada: corta y clara</td></tr>
+<tr><td>5. Referencia a método</td><td><code>new Thread(Clase::metodo, "nombre")</code></td><td>La tarea ya existe como método</td></tr>
+</tbody></table></div>
+<script type="text/x-java">// 1 · extends Thread
+class HiloRecordatorio extends Thread {
+    HiloRecordatorio(String nombre) { super(nombre); }
+    @Override public void run() { System.out.println("[" + getName() + "] Reunión"); }
+}
+Thread h1 = new HiloRecordatorio("F1");
+
+// 2 · implements Runnable (aquí NO hay getName(): se usa currentThread())
+class TareaRecordatorio implements Runnable {
+    @Override public void run() {
+        System.out.println("[" + Thread.currentThread().getName() + "] Reunión");
+    }
+}
+Thread h2 = new Thread(new TareaRecordatorio(), "F2");
+
+// 3 · clase anónima
+Thread h3 = new Thread(new Runnable() {
+    @Override public void run() { System.out.println("Llamada al cliente"); }
+}, "F3");
+
+// 4 · lambda (puede LEER variables locales efectivamente final, no modificarlas)
+String sala = "Sala 2";
+Thread h4 = new Thread(() -> System.out.println("Entrevista en " + sala), "F4");
+
+// 5 · referencia a método
+Thread h5 = new Thread(Ej00_FormasDeCrearHilos::recordarComite, "F5");
+
+h1.start(); h2.start(); h3.start(); h4.start(); h5.start();   // arranque igual en todas</script>
+<ul>
+<li><strong>Ventaja de Runnable</strong>: separa el <em>qué</em> (tarea) del <em>quién</em> (hilo). La misma tarea puede ejecutarla varios hilos: <code>new Thread(tarea, "A")</code>, <code>new Thread(tarea, "B")</code>.</li>
+</ul>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li>Un hilo solo se arranca <strong>una vez</strong>: un segundo <code>start()</code> lanza <code>IllegalThreadStateException</code>.</li>
+<li>En un bucle, la lambda no puede usar <code>i</code>: hay que copiarla antes en <code>final int id = i + 1;</code>.</li>
+<li>Con <code>implements Runnable</code> no existe <code>getName()</code>: usa <code>Thread.currentThread().getName()</code>.</li>
+<li>Una lambda puede leer variables locales efectivamente final, pero no modificarlas.</li>
+</ul></aside>
+</section>
+
+<!-- 3 -->
+<section class="apartado" id="ap-3" data-ap="3" data-titulo="Ciclo de vida: los 6 estados" aria-labelledby="t3" hidden>
+<h2 id="t3"><span class="num">3.</span> Ciclo de vida: los 6 estados</h2>
+<p><code>hilo.getState()</code> devuelve el estado actual (enum <code>Thread.State</code>). Muy útil para trazas y para detectar bloqueos.</p>
+<div class="tabla"><table>
+<thead><tr><th>Estado</th><th>Significa</th><th>Se llega con…</th><th>Se sale con…</th></tr></thead>
+<tbody>
+<tr><td><code>NEW</code></td><td>Creado, sin arrancar</td><td><code>new Thread(...)</code></td><td><code>start()</code></td></tr>
+<tr><td><code>RUNNABLE</code></td><td>Ejecutándose <strong>o</strong> listo esperando CPU (Java no los distingue)</td><td><code>start()</code>, o al volver de una espera</td><td>Fin de <code>run()</code> o una espera</td></tr>
+<tr><td><code>TIMED_WAITING</code></td><td>Espera con tiempo límite</td><td><code>sleep(ms)</code>, <code>join(ms)</code>, <code>tryAcquire(t, u)</code></td><td>Pasa el tiempo o llega el aviso</td></tr>
+<tr><td><code>WAITING</code></td><td>Espera sin límite</td><td><code>join()</code>, <code>wait()</code>, <code>Semaphore.acquire()</code></td><td>Termina el otro hilo, <code>notify</code>, <code>release</code></td></tr>
+<tr><td><code>BLOCKED</code></td><td>Esperando entrar en un <code>synchronized</code> que tiene otro hilo</td><td>Llegar a un <code>synchronized</code> ocupado</td><td>Se libera el cerrojo</td></tr>
+<tr><td><code>TERMINATED</code></td><td><code>run()</code> ha acabado (bien o con excepción)</td><td>Fin de <code>run()</code></td><td>Nunca: no se puede reiniciar</td></tr>
+</tbody></table></div>
+<div class="viz" data-viz="estados"></div>
+<script type="text/x-java">Thread informe = new Thread(Ej12_EstadosHilo::generarInforme, "Informe");
+System.out.println(informe.getState());   // NEW
+informe.start();
+System.out.println(informe.getState());   // RUNNABLE (o TIMED_WAITING si ya duerme)
+informe.join();
+System.out.println(informe.getState());   // TERMINATED</script>
+<p>Depurar en Eclipse: modo Debug → la vista <em>Debug</em> muestra cada hilo y su estado; <em>Suspend</em> enseña en qué línea está bloqueado.</p>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li><code>sleep()</code> <strong>no suelta</strong> los cerrojos: si duermes dentro de un <code>synchronized</code>, los demás se quedan <code>BLOCKED</code>.</li>
+<li><code>BLOCKED</code> solo aparece con <code>synchronized</code>. Un hilo parado en <code>semaforo.acquire()</code> está en <code>WAITING</code>.</li>
+<li><code>RUNNABLE</code> no significa «ejecutándose ahora»: también incluye «listo, esperando CPU».</li>
+<li>Un hilo <code>TERMINATED</code> no se puede reiniciar.</li>
+</ul></aside>
+</section>
+
+<!-- 4 -->
+<section class="apartado" id="ap-4" data-ap="4" data-titulo="Controlar hilos: sleep, join, interrupt" aria-labelledby="t4" hidden>
+<h2 id="t4"><span class="num">4.</span> Controlar hilos: sleep, join, interrupt</h2>
+<div class="tabla"><table>
+<thead><tr><th>Método</th><th>Qué hace</th><th>Detalle clave</th></tr></thead>
+<tbody>
+<tr><td><code>Thread.sleep(ms)</code></td><td>Duerme <strong>al hilo que lo llama</strong></td><td>Tiempo mínimo orientativo; obliga a capturar <code>InterruptedException</code></td></tr>
+<tr><td><code>h.join()</code></td><td>Espera a que <code>h</code> termine</td><td>La forma correcta de esperar a otro hilo (nunca con sleep)</td></tr>
+<tr><td><code>h.join(ms)</code></td><td>Espera <strong>como máximo</strong> ms</td><td>No avisa si <code>h</code> sigue vivo: compruébalo con <code>isAlive()</code></td></tr>
+<tr><td><code>h.isAlive()</code></td><td>¿Ha arrancado y no ha terminado?</td><td><code>true</code> entre <code>start()</code> y el fin de <code>run()</code></td></tr>
+<tr><td><code>h.interrupt()</code></td><td>Pone la <strong>marca</strong> de interrupción</td><td>No mata el hilo: es una petición</td></tr>
+<tr><td><code>Thread.currentThread().isInterrupted()</code></td><td>Consulta la marca</td><td>Va en la condición del bucle</td></tr>
+</tbody></table></div>
+<h3>join para recoger resultados</h3>
+<p>Primero se lanzan todos, después se espera a todos. Sin <code>join</code>, main suma antes de que los hilos acaben y el total sale a 0 o incompleto.</p>
+<script type="text/x-java">for (int i = 0; i < 4; i++) { hilos[i] = new Thread(tareas[i]); hilos[i].start(); }
+for (Thread h : hilos) h.join();               // ahora sí están los resultados
+for (CalculoTrimestre t : tareas) suma += t.getTotal();</script>
+<h3>Espera con paciencia limitada</h3>
+<p>Equivale a <code>waitFor(t, u)</code> de procesos:</p>
+<script type="text/x-java">while (descarga.isAlive()) {
+    descarga.join(1000);                        // espero hasta 1 s
+    if (descarga.isAlive()) System.out.println("Aún descargando... " + porcentaje + " %");
+}</script>
+<h3>interrupt(): dos situaciones</h3>
+<ol>
+<li>El hilo está <strong>bloqueado</strong> en <code>sleep()</code>, <code>join()</code>, <code>wait()</code> o <code>acquire()</code> → ese método lanza <code>InterruptedException</code> y <strong>borra la marca</strong>.</li>
+<li>El hilo está <strong>trabajando</strong> → no salta nada; solo se activa la marca y el hilo debe consultarla.</li>
+</ol>
+<script type="text/x-java">// Patrón correcto para un hilo en bucle
+while (!Thread.currentThread().isInterrupted()) {
+    procesarRegistro();
+    try {
+        Thread.sleep(300);
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();     // restauro la marca: el while la verá
+    }
+}
+// main: vigilante.interrupt(); vigilante.join();</script>
+<p>Las variables que un hilo escribe y otro lee en bucle se declaran <code>volatile</code> para que el cambio sea visible (<code>private static volatile int porcentaje;</code>).</p>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li>Un <code>catch (InterruptedException e) { }</code> vacío <strong>se traga la interrupción</strong>: el bucle nunca para. En el catch: sal del bucle (<code>return</code>/<code>break</code>) o vuelve a poner la marca.</li>
+<li>Esperar a otro hilo con <code>sleep()</code> en vez de <code>join()</code>.</li>
+<li><code>join(ms)</code> no avisa si el hilo sigue vivo: hay que mirar <code>isAlive()</code>.</li>
+<li><code>stop()</code> está obsoleto y es peligroso: corta el hilo a medias.</li>
+</ul></aside>
+</section>
+
+<!-- 5 -->
+<section class="apartado" id="ap-5" data-ap="5" data-titulo="Prioridades e hilos daemon" aria-labelledby="t5" hidden>
+<h2 id="t5"><span class="num">5.</span> Prioridades e hilos daemon</h2>
+<p>Un hilo <strong>hereda</strong> de quien lo crea su prioridad y si es daemon o no.</p>
+<h3>Prioridades</h3>
+<p><code>Thread.MIN_PRIORITY</code> = 1, <code>NORM_PRIORITY</code> = 5, <code>MAX_PRIORITY</code> = 10.</p>
+<script type="text/x-java">hilo.setPriority(Thread.MAX_PRIORITY);   // solo una SUGERENCIA al SO
+hilo.getPriority();</script>
+<ul>
+<li>En Windows suele notarse algo; en Linux, normalmente nada. Si hay núcleos libres para todos, no cambia nada.</li>
+<li><strong>Nunca</strong> se usan prioridades para ordenar o sincronizar hilos. Para eso: <code>join</code>, semáforos, monitores.</li>
+</ul>
+<h3>Hilos daemon (de acompañamiento)</h3>
+<p>La JVM no los espera. Cuando acaban todos los hilos de usuario, los daemon se cortan en seco, sin ejecutar sus <code>finally</code>.</p>
+<script type="text/x-java">Thread autoguardado = new Thread(() -> {
+    while (true) { dormir(300); System.out.println("Copia automática"); }
+}, "Autoguardado");
+autoguardado.setDaemon(true);   // SIEMPRE antes de start()
+autoguardado.start();
+// cuando main termine, el programa acaba y el autoguardado muere con él</script>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li><code>setDaemon(true)</code> después de <code>start()</code> → <code>IllegalThreadStateException</code>.</li>
+<li>Sin <code>setDaemon(true)</code>, un bucle infinito impide que el programa termine.</li>
+<li>No hagas daemon un hilo que guarda datos importantes: puede quedar el fichero a medias.</li>
+<li>Usar prioridades para decidir qué hilo va primero: es solo una sugerencia al SO.</li>
+</ul></aside>
+</section>
+
+<!-- 6 -->
+<section class="apartado" id="ap-6" data-ap="6" data-titulo="Condición de carrera y synchronized" aria-labelledby="t6" hidden>
+<h2 id="t6"><span class="num">6.</span> Condición de carrera y synchronized</h2>
+<p>Hay <strong>condición de carrera</strong> cuando varios hilos modifican un dato compartido a la vez y el resultado depende de quién llegue antes. <code>vendidas++</code> parece una instrucción, pero son tres (leer, sumar, escribir): si el quantum se pierde a mitad, se pierden ventas (4 × 100 000 → sale ~187 000).</p>
+<p><strong>Sección crítica</strong>: el trozo de código que toca el recurso compartido. Solo debe estar dentro un hilo a la vez (exclusión mutua).</p>
+<div class="viz" data-viz="carrera"></div>
+<script type="text/x-java">private static final Object cerrojo = new Object();   // objeto que hace de cerrojo
+
+synchronized (cerrojo) {        // bloque: entra un hilo; el resto espera (BLOCKED)
+    vendidas++;
+}
+
+public synchronized void dejar(String cafe) { ... }   // método: el cerrojo es "this"</script>
+<ul>
+<li>Todos los hilos deben sincronizar sobre el <strong>mismo objeto</strong>. Cerrojos distintos = no hay protección.</li>
+<li>El cerrojo lo suelta <strong>solo el hilo que lo cogió</strong>, al salir del bloque (aunque sea por excepción).</li>
+<li><strong>Comprueba la condición dentro</strong>: si el <code>while</code> se mira fuera del <code>synchronized</code>, varios hilos pueden pasar la condición y luego entrar uno tras otro (por eso <code>MiHilo</code> se pasaba de 1000).</li>
+</ul>
+<script type="text/x-java">while (contador.getNumero() < 1000) {
+    synchronized (contador) {
+        if (contador.getNumero() < 1000) {   // se repite la condición dentro
+            contador.setNumero(contador.getNumero() + 1);
+        }
+    }
+}</script>
+<p><strong>volatile</strong> garantiza que un hilo vea el último valor escrito por otro (visibilidad), pero <strong>no</strong> hace atómico <code>x++</code>. Sirve para banderas o progresos que escribe un hilo y lee otro.</p>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li>Sincronizar sobre objetos distintos (por ejemplo, un cerrojo no <code>static</code> en cada objeto): no hay protección.</li>
+<li>Comprobar la condición fuera del <code>synchronized</code> y no repetirla dentro: el contador se pasa del límite.</li>
+<li>Creer que <code>volatile</code> hace atómico <code>x++</code>: solo da visibilidad.</li>
+</ul></aside>
+</section>
+
+<!-- 7 -->
+<section class="apartado" id="ap-7" data-ap="7" data-titulo="Semáforos" aria-labelledby="t7" hidden>
+<h2 id="t7"><span class="num">7.</span> Semáforos (java.util.concurrent.Semaphore)</h2>
+<p>Un semáforo es un <strong>contador de permisos</strong>. <code>acquire()</code> coge uno (si no hay, el hilo se bloquea); <code>release()</code> devuelve uno y despierta a quien espere. A diferencia de <code>synchronized</code>, <strong>cualquier hilo</strong> puede hacer <code>release()</code>.</p>
+<div class="tabla"><table>
+<thead><tr><th>Método</th><th>Comportamiento</th></tr></thead>
+<tbody>
+<tr><td><code>new Semaphore(n)</code></td><td>Empieza con n permisos</td></tr>
+<tr><td><code>new Semaphore(n, true)</code></td><td>Justo (<em>fair</em>): entran por orden de llegada, evita inanición</td></tr>
+<tr><td><code>acquire()</code> / <code>acquire(k)</code></td><td>Coge 1 / k permisos; espera lo que haga falta</td></tr>
+<tr><td><code>tryAcquire()</code></td><td>No espera: <code>true</code> si lo consigue, <code>false</code> si no</td></tr>
+<tr><td><code>tryAcquire(t, TimeUnit)</code></td><td>Espera como máximo ese tiempo</td></tr>
+<tr><td><code>release()</code> / <code>release(k)</code></td><td>Devuelve 1 / k permisos</td></tr>
+<tr><td><code>availablePermits()</code></td><td>Permisos libres ahora (solo para trazas)</td></tr>
+</tbody></table></div>
+<h3>Patrón que hay que memorizar</h3>
+<script type="text/x-java">semaforo.acquire();          // FUERA del try
+try {
+    // sección crítica
+} finally {
+    semaforo.release();      // SIEMPRE en finally
+}</script>
+<h3>Los tres usos típicos según los permisos iniciales</h3>
+<div class="tabla"><table>
+<thead><tr><th>Permisos iniciales</th><th>Uso</th><th>Ejemplo</th></tr></thead>
+<tbody>
+<tr><td><code>Semaphore(1)</code></td><td>Mutex: un hilo a la vez (como <code>synchronized</code>)</td><td>4 taquillas venden entradas</td></tr>
+<tr><td><code>Semaphore(N)</code></td><td>Limitar el acceso a N hilos simultáneos</td><td>Pool de 3 conexiones a la BD, parking de 2 plazas</td></tr>
+<tr><td><code>Semaphore(0)</code></td><td><strong>Aviso</strong>: un hilo espera a que otros le avisen</td><td>El informe espera a 3 departamentos con <code>acquire(3)</code></td></tr>
+</tbody></table></div>
+<div class="viz" data-viz="semaforo"></div>
+<script type="text/x-java">// N permisos: máximo 3 conexiones a la vez
+Semaphore conexiones = new Semaphore(3);
+
+// tryAcquire con tiempo: si no hay plaza en 1 s, me voy
+if (plazas.tryAcquire(1, TimeUnit.SECONDS)) {
+    try { aparcar(); } finally { plazas.release(); }
+} else {
+    System.out.println("Me voy (sin release)");
+}
+
+// 0 permisos: aviso entre hilos
+Semaphore datosListos = new Semaphore(0);
+// cada departamento al terminar:  datosListos.release();
+// el informe:                     datosListos.acquire(3);   // sin release: los avisos se consumen</script>
+<p>Diferencia con <code>join()</code>: el semáforo avisa aunque el hilo siga trabajando después; <code>join</code> espera a que <strong>termine</strong>.</p>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li><code>acquire()</code> dentro del <code>try</code>: si lo interrumpen, el <code>finally</code> devuelve un permiso que nunca cogió.</li>
+<li>Sin <code>finally</code>: una excepción deja el permiso sin devolver y bloquea a los demás.</li>
+<li>Si <code>tryAcquire</code> devuelve <code>false</code>, <strong>no</strong> hay <code>release()</code>; si no se mira el boolean, se crean permisos «de mentira».</li>
+<li>Con aviso, empezar en <code>Semaphore(1)</code> en vez de 0 hace que el que espera arranque antes de tiempo. Un <code>release()</code> olvidado lo deja esperando para siempre.</li>
+</ul></aside>
+</section>
+
+<!-- 8 -->
+<section class="apartado" id="ap-8" data-ap="8" data-titulo="Productor-consumidor e interbloqueo" aria-labelledby="t8" hidden>
+<h2 id="t8"><span class="num">8.</span> Productor-consumidor con semáforos e interbloqueo</h2>
+<p>Productores dejan elementos en un <strong>búfer de capacidad fija</strong> (array circular) y consumidores los sacan. Hay que resolver tres cosas con tres semáforos:</p>
+<div class="tabla"><table>
+<thead><tr><th>Semáforo</th><th>Valor inicial</th><th>Resuelve</th></tr></thead>
+<tbody>
+<tr><td><code>huecos</code></td><td><code>CAPACIDAD</code></td><td>Búfer lleno → el productor espera</td></tr>
+<tr><td><code>elementos</code> (pedidos, trabajos…)</td><td><code>0</code></td><td>Búfer vacío → el consumidor espera</td></tr>
+<tr><td><code>mutex</code></td><td><code>1</code></td><td>Dos hilos no tocan el array a la vez</td></tr>
+</tbody></table></div>
+<script type="text/x-java">void meter(String pedido) throws InterruptedException {
+    huecos.acquire();                 // 1) espero hueco SIN tener el mutex
+    mutex.acquire();                  // 2) entro en la sección crítica
+    try {
+        buffer[posMeter] = pedido;
+        posMeter = (posMeter + 1) % buffer.length;   // circular: 0,1,2,0,1,2...
+    } finally {
+        mutex.release();              // 3) salgo
+    }
+    pedidos.release();                // 4) aviso: hay uno más
+}
+
+String sacar() throws InterruptedException {
+    pedidos.acquire();                // 1) espero a que haya algo
+    mutex.acquire();
+    String p;
+    try {
+        p = buffer[posSacar];
+        buffer[posSacar] = null;
+        posSacar = (posSacar + 1) % buffer.length;
+    } finally {
+        mutex.release();
+    }
+    huecos.release();                 // 4) aviso: hay un hueco más
+    return p;
+}</script>
+<div class="viz" data-viz="prodcons"></div>
+<h3>Interbloqueo (deadlock)</h3>
+<p>Cada hilo espera algo que tiene el otro y ninguno avanza. Se provoca cambiando el orden en el productor:</p>
+<div class="tabla"><table>
+<thead><tr><th>Correcto</th><th>Incorrecto (interbloqueo)</th></tr></thead>
+<tbody>
+<tr><td><code>huecos.acquire();</code></td><td><code>mutex.acquire();</code></td></tr>
+<tr><td><code>mutex.acquire();</code></td><td><code>huecos.acquire();</code> ← espera <strong>con el mutex cogido</strong></td></tr>
+</tbody></table></div>
+<p>Con el búfer lleno, el productor tiene el mutex y espera hueco; el consumidor, para crear hueco, necesita el mutex. Nadie avanza.</p>
+<ul>
+<li><strong>Regla</strong>: primero el semáforo de condición (<code>huecos</code> / <code>elementos</code>), después el <code>mutex</code>. Nunca esperar una condición con el mutex cogido.</li>
+<li>Detectarlo: <code>prod.join(3000)</code>; si <code>prod.isAlive() &amp;&amp; cons.isAlive()</code>, mostrar <code>getState()</code> (ambos <code>WAITING</code>) y salir con <code>System.exit(1)</code>, que cierra la JVM aunque queden hilos vivos.</li>
+</ul>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li>Lo <strong>producido debe coincidir con lo consumido</strong> (5 + 5 = 5 + 5). Si se consume más, un consumidor espera para siempre.</li>
+<li>Sin <code>mutex</code>, dos productores pueden escribir en la misma posición y se pierde un elemento.</li>
+<li>Coger el <code>mutex</code> antes que <code>huecos</code>/<code>elementos</code>: interbloqueo cuando el búfer está lleno (o vacío).</li>
+</ul></aside>
+</section>
+
+<!-- 9 -->
+<section class="apartado" id="ap-9" data-ap="9" data-titulo="Monitores: wait() y notifyAll()" aria-labelledby="t9" hidden>
+<h2 id="t9"><span class="num">9.</span> Monitores: synchronized + wait() + notifyAll()</h2>
+<p>Un <strong>monitor</strong> es un objeto que protege sus datos: todos los métodos que los tocan son <code>synchronized</code>, y dentro se usa <code>wait()</code> para esperar una condición y <code>notifyAll()</code> para avisar de un cambio. Es el productor-consumidor sin semáforos.</p>
+<div class="tabla"><table>
+<thead><tr><th>Semáforos (apartado 8)</th><th>Monitor</th></tr></thead>
+<tbody>
+<tr><td><code>mutex</code> (Semaphore 1)</td><td><code>synchronized</code></td></tr>
+<tr><td><code>huecos.acquire()</code></td><td><code>while (lleno) wait();</code></td></tr>
+<tr><td><code>pedidos.acquire()</code></td><td><code>while (vacio) wait();</code></td></tr>
+<tr><td><code>huecos/pedidos.release()</code></td><td><code>notifyAll();</code></td></tr>
+</tbody></table></div>
+<script type="text/x-java">class Mostrador {
+    private final String[] cafes;
+    private int cantidad = 0, posDejar = 0, posRecoger = 0;
+
+    Mostrador(int capacidad) { cafes = new String[capacidad]; }
+
+    public synchronized void dejar(String cafe) throws InterruptedException {
+        while (cantidad == cafes.length) wait();   // lleno: suelto el cerrojo y duermo
+        cafes[posDejar] = cafe;
+        posDejar = (posDejar + 1) % cafes.length;
+        cantidad++;
+        notifyAll();                               // puede haber un camarero esperando
+    }
+
+    public synchronized String recoger() throws InterruptedException {
+        while (cantidad == 0) wait();              // vacío
+        String cafe = cafes[posRecoger];
+        cafes[posRecoger] = null;
+        posRecoger = (posRecoger + 1) % cafes.length;
+        cantidad--;
+        notifyAll();                               // puede haber un barista esperando
+        return cafe;
+    }
+}</script>
+<div class="tabla"><table>
+<thead><tr><th></th><th><code>wait()</code></th><th><code>sleep()</code></th></tr></thead>
+<tbody>
+<tr><td>Cerrojo</td><td>Lo <strong>suelta</strong> mientras espera</td><td><strong>No</strong> lo suelta</td></tr>
+<tr><td>Despierta por</td><td>Un aviso (<code>notify</code>/<code>notifyAll</code>)</td><td>Paso del tiempo</td></tr>
+<tr><td>Dónde</td><td>Solo dentro de <code>synchronized</code></td><td>En cualquier sitio</td></tr>
+</tbody></table></div>
+<div class="viz" data-viz="monitor"></div>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li><strong>wait() siempre dentro de un while, nunca un if</strong>: al despertar, otro hilo puede haberse adelantado; además existen los despertares espurios.</li>
+<li><strong>notifyAll() mejor que notify()</strong>: <code>notify()</code> despierta a uno cualquiera, que puede ser otro consumidor, y nadie avanza.</li>
+<li><code>wait()</code>/<code>notifyAll()</code> fuera de <code>synchronized</code> → <code>IllegalMonitorStateException</code>. Deben llamarse sobre el <strong>mismo objeto</strong> del cerrojo.</li>
+<li>Olvidar el <code>notifyAll()</code> en uno de los métodos deja al otro lado esperando para siempre.</li>
+</ul></aside>
+</section>
+
+<!-- 10 -->
+<section class="apartado" id="ap-10" data-ap="10" data-titulo="Pools de hilos: ExecutorService" aria-labelledby="t10" hidden>
+<h2 id="t10"><span class="num">10.</span> Pools de hilos: ExecutorService</h2>
+<p>Crear un hilo es caro. Un <strong>pool</strong> crea unos pocos hilos al principio y los <strong>reutiliza</strong>: las tareas esperan en una cola y cada hilo libre coge la siguiente. Con 12 facturas de 0,5 s: secuencial 6 s, 12 hilos 0,5 s, pool de 4 ≈ 1,5 s; pero con 100 000 tareas el pool sigue usando solo 4 hilos.</p>
+<script type="text/x-java">ExecutorService pool = Executors.newFixedThreadPool(4);
+
+for (int i = 1; i <= 12; i++) {
+    final int num = i;                          // la lambda no puede usar i
+    pool.execute(() -> generarFactura(num));    // no hay new Thread ni start()
+}
+
+pool.shutdown();                                // no acepta más; acaba las pendientes
+boolean ok = pool.awaitTermination(1, TimeUnit.MINUTES);   // espera (como join)</script>
+<div class="viz" data-viz="pool"></div>
+<div class="tabla"><table>
+<thead><tr><th>Tipo de pool (<code>Executors</code>)</th><th>Uso</th></tr></thead>
+<tbody>
+<tr><td><code>newFixedThreadPool(n)</code></td><td>n hilos fijos. El más habitual</td></tr>
+<tr><td><code>newSingleThreadExecutor()</code></td><td>1 hilo: tareas en orden, una tras otra</td></tr>
+<tr><td><code>newCachedThreadPool()</code></td><td>Crea hilos según haga falta y reutiliza los libres</td></tr>
+<tr><td><code>newScheduledThreadPool(n)</code></td><td>Tareas programadas (apartado 12)</td></tr>
+</tbody></table></div>
+<div class="tabla"><table>
+<thead><tr><th>Método</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td><code>execute(Runnable)</code></td><td>Encola la tarea y vuelve al momento</td></tr>
+<tr><td><code>submit(tarea)</code></td><td>Igual, pero devuelve un <code>Future</code> (apartado 11)</td></tr>
+<tr><td><code>shutdown()</code></td><td>Cierra la entrada; las tareas en curso y pendientes terminan</td></tr>
+<tr><td><code>shutdownNow()</code></td><td>Interrumpe las que están en marcha y descarta las pendientes</td></tr>
+<tr><td><code>awaitTermination(t, u)</code></td><td>Espera; <code>true</code> si acabaron todas a tiempo</td></tr>
+</tbody></table></div>
+<ul>
+<li>¿Cuántos hilos? Tareas de CPU: tantos como núcleos (<code>Runtime.getRuntime().availableProcessors()</code>). Tareas que esperan (ficheros, BD): algunos más.</li>
+<li>Los hilos se llaman <code>pool-1-thread-1</code>, <code>pool-1-thread-2</code>…</li>
+</ul>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li>Sin <code>shutdown()</code> el programa <strong>no termina</strong>: los hilos del pool siguen esperando tareas.</li>
+<li><code>execute()</code> tras <code>shutdown()</code> → <code>RejectedExecutionException</code>.</li>
+<li>Usar <code>i</code> dentro de la lambda del bucle: hay que copiarla en <code>final int num = i;</code>.</li>
+</ul></aside>
+</section>
+
+<!-- 11 -->
+<section class="apartado" id="ap-11" data-ap="11" data-titulo="Callable y Future" aria-labelledby="t11" hidden>
+<h2 id="t11"><span class="num">11.</span> Callable y Future: tareas que devuelven resultado</h2>
+<p><code>Runnable</code> no sirve cuando la tarea debe devolver un valor: <code>run()</code> es <code>void</code> y no puede lanzar excepciones comprobadas. Para eso está <code>Callable&lt;T&gt;</code>. Al enviarlo con <code>submit()</code> se recibe un <code>Future&lt;T&gt;</code>, un resguardo para recoger el resultado después.</p>
+<div class="tabla"><table>
+<thead><tr><th></th><th><code>Runnable</code></th><th><code>Callable&lt;T&gt;</code></th></tr></thead>
+<tbody>
+<tr><td>Método</td><td><code>void run()</code></td><td><code>T call() throws Exception</code></td></tr>
+<tr><td>Devuelve valor</td><td>No</td><td>Sí (tipo objeto: <code>Integer</code>, no <code>int</code>)</td></tr>
+<tr><td>Se envía con</td><td><code>execute()</code> o <code>submit()</code></td><td><code>submit()</code></td></tr>
+</tbody></table></div>
+<script type="text/x-java">class CalculoVentas implements Callable<Integer> {
+    private final String tienda;
+    CalculoVentas(String tienda) { this.tienda = tienda; }
+
+    @Override
+    public Integer call() throws Exception {     // sleep sin try-catch
+        Thread.sleep(800);
+        if (tienda.equals("Valencia")) throw new IllegalStateException("BD caída");
+        return 60_000;
+    }
+}
+
+// 1) Enviar TODAS primero (submit no espera)
+List<Future<Integer>> resultados = new ArrayList<>();
+for (String t : tiendas) resultados.add(pool.submit(new CalculoVentas(t)));
+
+// 2) Recoger después
+for (Future<Integer> f : resultados) {
+    try {
+        total += f.get();                          // espera a que esté listo
+    } catch (ExecutionException e) {
+        System.out.println("ERROR: " + e.getCause().getMessage());   // la causa real
+    }
+}
+
+// 3) Con tiempo máximo
+try {
+    int v = lenta.get(300, TimeUnit.MILLISECONDS);
+} catch (TimeoutException e) {
+    lenta.cancel(true);                            // el timeout NO detiene la tarea
+}</script>
+<div class="tabla"><table>
+<thead><tr><th>Método de <code>Future</code></th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td><code>get()</code></td><td>Espera y devuelve el resultado (o lanza <code>ExecutionException</code>)</td></tr>
+<tr><td><code>get(t, unidad)</code></td><td>Espera como mucho t; si no, <code>TimeoutException</code></td></tr>
+<tr><td><code>isDone()</code></td><td>¿Ha terminado? No espera</td></tr>
+<tr><td><code>cancel(true)</code></td><td>Intenta cancelarla interrumpiendo su hilo</td></tr>
+</tbody></table></div>
+<ul>
+<li>La excepción de <code>call()</code> se guarda en el <code>Future</code> y salta al llamar a <code>get()</code>, envuelta en <code>ExecutionException</code>: el mensaje útil está en <code>getCause()</code>.</li>
+<li>Tiempo total = el de la tarea más lenta, no la suma. Los resultados salen en el orden de la lista.</li>
+<li>Atajo: <code>List&lt;Future&lt;Integer&gt;&gt; futuros = pool.invokeAll(listaDeCallables);</code> espera a todas.</li>
+</ul>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li><code>get()</code> justo después de cada <code>submit()</code> pierde el paralelismo: se espera a cada tarea antes de enviar la siguiente.</li>
+<li>Mostrar <code>e.getMessage()</code> de la <code>ExecutionException</code> en vez de <code>e.getCause().getMessage()</code>.</li>
+<li>Creer que la <code>TimeoutException</code> detiene la tarea: hay que llamar a <code>cancel(true)</code>.</li>
+<li><code>Callable&lt;int&gt;</code> no existe: el tipo debe ser un objeto (<code>Integer</code>).</li>
+</ul></aside>
+</section>
+
+<!-- 12 -->
+<section class="apartado" id="ap-12" data-ap="12" data-titulo="Tareas programadas" aria-labelledby="t12" hidden>
+<h2 id="t12"><span class="num">12.</span> Tareas programadas: Timer y ScheduledExecutorService</h2>
+<p>En lugar de escribir un hilo con <code>while</code> + <code>sleep()</code>, se le dice a un planificador <strong>qué</strong> hacer y <strong>cuándo</strong>.</p>
+<h3>Timer (forma antigua, en código existente)</h3>
+<p><code>TimerTask</code> es una clase abstracta: no admite lambda, hay que usar clase anónima. Todo en milisegundos.</p>
+<script type="text/x-java">Timer temporizador = new Timer("Temporizador");     // UN hilo para todas sus tareas
+temporizador.schedule(new TimerTask() {
+    @Override public void run() { System.out.println("Recordatorio de fichaje"); }
+}, 0, 500);                                          // ya, y luego cada 500 ms
+// ...
+temporizador.cancel();                               // detiene el Timer y su hilo</script>
+<h3>ScheduledExecutorService (forma recomendada)</h3>
+<script type="text/x-java">ScheduledExecutorService plan = Executors.newScheduledThreadPool(2);
+
+plan.scheduleAtFixedRate(() -> comprobarDisco(), 0, 1, TimeUnit.SECONDS);        // cada 1 s desde el INICIO
+plan.scheduleWithFixedDelay(() -> sincronizarCorreo(), 0, 1500, TimeUnit.MILLISECONDS); // 1,5 s tras el FINAL
+plan.schedule(() -> enviarAviso(), 3, TimeUnit.SECONDS);                          // una sola vez
+
+Thread.sleep(5000);
+plan.shutdownNow();                       // las periódicas no acaban solas
+plan.awaitTermination(2, TimeUnit.SECONDS);</script>
+<div class="tabla"><table>
+<thead><tr><th>Método</th><th>Cuándo se ejecuta</th><th>Útil para</th></tr></thead>
+<tbody>
+<tr><td><code>schedule(tarea, retraso, u)</code></td><td>Una vez, tras el retraso</td><td>Avisos, tareas diferidas</td></tr>
+<tr><td><code>scheduleAtFixedRate(tarea, ini, periodo, u)</code></td><td>Cada periodo contado desde el <strong>inicio</strong> de la anterior</td><td>Cuando importa la hora (medir cada minuto)</td></tr>
+<tr><td><code>scheduleWithFixedDelay(tarea, ini, pausa, u)</code></td><td>Pausa contada desde el <strong>final</strong> de la anterior</td><td>No saturar (sincronizar, reintentar)</td></tr>
+</tbody></table></div>
+<div class="viz" data-viz="programadas"></div>
+<ul>
+<li>Con <code>AtFixedRate</code>, si una ejecución tarda más que el periodo, la siguiente empieza al acabar la anterior (nunca se solapan).</li>
+<li><strong>Por qué no Timer</strong>: un solo hilo (una tarea lenta retrasa a todas) y si una <code>TimerTask</code> lanza una excepción, el Timer muere.</li>
+</ul>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li>En <code>ScheduledExecutorService</code>, una excepción no capturada hace que esa tarea periódica <strong>deje de repetirse sin avisar</strong>: pon <code>try-catch</code> dentro.</li>
+<li>Sin <code>cancel()</code> / <code>shutdown()</code> / <code>shutdownNow()</code> el programa no termina.</li>
+<li>Pasar una lambda a <code>Timer.schedule</code>: <code>TimerTask</code> es una clase abstracta y no lo admite.</li>
+</ul></aside>
+</section>
+
+<!-- 13 -->
+<section class="apartado" id="ap-13" data-ap="13" data-titulo="Resumen y reglas de oro" aria-labelledby="t13" hidden>
+<h2 id="t13"><span class="num">13.</span> Resumen: qué uso en cada caso</h2>
+<div class="tabla"><table>
+<thead><tr><th>Necesito…</th><th>Herramienta</th><th>Apartado</th></tr></thead>
+<tbody>
+<tr><td>Ejecutar algo en paralelo</td><td><code>new Thread(() -&gt; {…}).start()</code></td><td><a href="#estudio/2">2</a></td></tr>
+<tr><td>Pausar un hilo un tiempo</td><td><code>Thread.sleep(ms)</code></td><td><a href="#estudio/4">4</a></td></tr>
+<tr><td>Esperar a que otro hilo termine</td><td><code>join()</code> / <code>join(ms)</code> + <code>isAlive()</code></td><td><a href="#estudio/4">4</a></td></tr>
+<tr><td>Pedir a un hilo que pare</td><td><code>interrupt()</code> + comprobar <code>isInterrupted()</code></td><td><a href="#estudio/4">4</a></td></tr>
+<tr><td>Tarea de fondo que no impida cerrar</td><td><code>setDaemon(true)</code> antes de <code>start()</code></td><td><a href="#estudio/5">5</a></td></tr>
+<tr><td>Que solo un hilo toque un dato</td><td><code>synchronized</code> o <code>Semaphore(1)</code></td><td><a href="#estudio/6">6</a>, <a href="#estudio/7">7</a></td></tr>
+<tr><td>Que un hilo vea el valor que escribe otro</td><td><code>volatile</code></td><td><a href="#estudio/6">6</a></td></tr>
+<tr><td>Limitar a N hilos simultáneos</td><td><code>Semaphore(N)</code></td><td><a href="#estudio/7">7</a></td></tr>
+<tr><td>No esperar indefinidamente por un recurso</td><td><code>tryAcquire()</code> / <code>tryAcquire(t, u)</code></td><td><a href="#estudio/7">7</a></td></tr>
+<tr><td>Que un hilo avise a otro (sin terminar)</td><td><code>Semaphore(0)</code> + <code>release()</code> / <code>acquire(k)</code></td><td><a href="#estudio/7">7</a></td></tr>
+<tr><td>Búfer compartido productor-consumidor</td><td>3 semáforos (<code>huecos</code>, <code>elementos</code>, <code>mutex</code>) o monitor con <code>wait</code>/<code>notifyAll</code></td><td><a href="#estudio/8">8</a>, <a href="#estudio/9">9</a></td></tr>
+<tr><td>Muchas tareas sin crear un hilo por tarea</td><td><code>ExecutorService</code> + <code>execute()</code> + <code>shutdown()</code></td><td><a href="#estudio/10">10</a></td></tr>
+<tr><td>Tareas que devuelven resultado o lanzan excepción</td><td><code>Callable&lt;T&gt;</code> + <code>submit()</code> + <code>Future.get()</code></td><td><a href="#estudio/11">11</a></td></tr>
+<tr><td>Repetir una tarea o ejecutarla más tarde</td><td><code>ScheduledExecutorService</code></td><td><a href="#estudio/12">12</a></td></tr>
+</tbody></table></div>
+<h3 id="reglas">Reglas de oro</h3>
+<ol class="reglas">
+<li><code>start()</code>, nunca <code>run()</code>, para lanzar un hilo. <a href="#estudio/1">→ apartado 1</a></li>
+<li>Esperar a otro hilo con <code>join()</code>, nunca con <code>sleep()</code>. <a href="#estudio/4">→ apartado 4</a></li>
+<li>Nunca un <code>catch (InterruptedException e) {}</code> vacío: sal o restaura la marca con <code>Thread.currentThread().interrupt()</code>. <a href="#estudio/4">→ apartado 4</a></li>
+<li><code>acquire()</code> fuera del <code>try</code>, <code>release()</code> en el <code>finally</code>. <a href="#estudio/7">→ apartado 7</a></li>
+<li>Primero el semáforo de condición, después el <code>mutex</code>; nunca esperar con el mutex cogido. <a href="#estudio/8">→ apartado 8</a></li>
+<li><code>wait()</code> siempre dentro de un <code>while</code> y dentro de <code>synchronized</code>; avisar con <code>notifyAll()</code>. <a href="#estudio/9">→ apartado 9</a></li>
+<li>Cerrar siempre los pools y planificadores (<code>shutdown()</code> / <code>shutdownNow()</code>), o el programa no termina. <a href="#estudio/10">→ apartado 10</a></li>
+<li>Nunca confiar en prioridades ni en el orden de salida para sincronizar. <a href="#estudio/5">→ apartado 5</a></li>
+</ol>
+<aside class="ojo"><h3>⚠ Ojo: errores típicos</h3><ul>
+<li>Confundir <code>join()</code> (espera a que el hilo <strong>termine</strong>) con un semáforo de aviso (avisa aunque el hilo siga trabajando).</li>
+<li>Usar <code>volatile</code> cuando hace falta exclusión mutua: para <code>x++</code> compartido, <code>synchronized</code> o <code>Semaphore(1)</code>.</li>
+</ul></aside>
+</section>
+
+</div><!-- /apartados -->
+</div>
+</div>
+
+<!-- ===================== TARJETAS ===================== -->
+<div class="modo" id="modo-tarjetas" hidden>
+<section class="panel" aria-labelledby="tt-tarj">
+<h2 id="tt-tarj">🗂 Tarjetas de repaso</h2>
+<p>Lee la pregunta, piensa la respuesta y gira la tarjeta. Marca <strong>«Lo sé»</strong> o <strong>«Repasar»</strong>: las de repasar vuelven a salir antes.</p>
+<div class="fila-ctrl">
+  <label for="tarj-filtro">Apartado:</label>
+  <select id="tarj-filtro"></select>
+  <button class="btn small" id="tarj-barajar" type="button">🔀 Barajar de nuevo</button>
+</div>
+<div class="contadores" id="tarj-contadores" aria-live="polite"></div>
+<div class="barra-prog" aria-hidden="true"><i id="tarj-barra" style="width:0"></i></div>
+<div id="tarj-zona"></div>
+</section>
+</div>
+
+<!-- ===================== TEST ===================== -->
+<div class="modo" id="modo-test" hidden>
+<section class="panel" id="test-panel" aria-labelledby="tt-test"></section>
+</div>
+
+<!-- ===================== PROGRESO ===================== -->
+<div class="modo" id="modo-progreso" hidden>
+<section class="panel" id="prog-panel" aria-labelledby="tt-prog"></section>
+</div>
+
+</main>
+<script>
+"use strict";
+/* ============================================================
+   UTILIDADES
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmtS = x => (Math.round(x * 100) / 100).toString().replace(".", ",") + " s";
+function barajar(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function el(tag, attrs = {}, html) {
+  const e = document.createElement(tag);
+  for (const k in attrs) { if (k === "class") e.className = attrs[k]; else if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]); else e.setAttribute(k, attrs[k]); }
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+}
+const TITULOS = {};
+
+/* ============================================================
+   ALMACENAMIENTO (tolerante a fallos)
+   ============================================================ */
+const CLAVE = "psp-multihilo-v1";
+const Almacen = (() => {
+  let ok = true, memoria = {};
+  try { const k = "__prueba__"; localStorage.setItem(k, "1"); localStorage.removeItem(k); } catch (e) { ok = false; }
+  function leer() {
+    if (!ok) return memoria;
+    try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return memoria; }
+  }
+  function guardar(d) {
+    memoria = d;
+    if (!ok) return;
+    try { localStorage.setItem(CLAVE, JSON.stringify(d)); } catch (e) { ok = false; avisoStorage(); }
+  }
+  return {
+    get ok() { return ok; },
+    datos() { const d = leer(); d.tarjetas = d.tarjetas || {}; d.preguntas = d.preguntas || {}; d.tests = d.tests || []; d.vistos = d.vistos || []; return d; },
+    guardar,
+    borrar() { memoria = {}; if (ok) { try { localStorage.removeItem(CLAVE); } catch (e) {} } },
+    tema() { if (!ok) return memoria.__tema || "auto"; try { return localStorage.getItem(CLAVE + "-tema") || "auto"; } catch (e) { return "auto"; } },
+    setTema(t) { memoria.__tema = t; if (!ok) return; try { localStorage.setItem(CLAVE + "-tema", t); } catch (e) {} }
+  };
+})();
+function avisoStorage() { const a = $("#aviso-storage"); if (a) a.hidden = false; }
+
+/* ============================================================
+   TEMA
+   ============================================================ */
+function aplicarTema(t) {
+  const root = document.documentElement;
+  if (t === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t);
+  const nombres = { auto: "auto", light: "claro", dark: "oscuro" };
+  const b = $("#btn-tema");
+  b.textContent = "◐ Tema: " + nombres[t];
+  b.setAttribute("aria-label", "Tema actual: " + nombres[t] + ". Pulsa para cambiarlo");
+}
+
+/* ============================================================
+   RESALTADO DE SINTAXIS JAVA
+   ============================================================ */
+const KW = new Set(("abstract boolean break byte case catch char class continue default do double else enum extends final finally float for if implements import instanceof int interface long new null package private protected public return short static super switch synchronized this throw throws true false try void volatile while var record").split(" "));
+function resaltar(src) {
+  const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)')|(@[A-Za-z]+)|(\b\d[\d_]*(?:\.\d+)?[LlFfDd]?\b)|([A-Za-z_$][\w$]*)/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    const t = m[0];
+    let c = null;
+    if (m[1]) c = "com"; else if (m[2]) c = "str"; else if (m[3]) c = "ann"; else if (m[4]) c = "num";
+    else if (KW.has(t)) c = "kw";
+    else if (/^[A-Z][A-Z0-9_]+$/.test(t)) c = "num";
+    else if (/^[A-Z]/.test(t)) c = "type";
+    else if (/^\s*\(/.test(src.slice(re.lastIndex))) c = "fn";
+    out += c ? `<span class="tk-${c}">${esc(t)}</span>` : esc(t);
+    last = re.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+async function copiarTexto(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; }
+  catch (e) {
+    try {
+      const ta = el("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); const r = document.execCommand("copy"); ta.remove(); return r;
+    } catch (e2) { return false; }
+  }
+}
+function bloqueCodigo(src) {
+  const wrap = el("div", { class: "codigo" });
+  wrap.appendChild(el("span", { class: "etq", "aria-hidden": "true" }, "Java"));
+  const pre = el("pre", { tabindex: "0", "aria-label": "Código Java" });
+  const code = el("code", {}, resaltar(src));
+  pre.appendChild(code); wrap.appendChild(pre);
+  const b = el("button", { class: "btn small copiar", type: "button", "aria-label": "Copiar código al portapapeles" }, "📋 Copiar");
+  b.addEventListener("click", async () => {
+    const ok = await copiarTexto(src);
+    b.textContent = ok ? "✓ Copiado" : "✗ No se pudo copiar";
+    setTimeout(() => (b.textContent = "📋 Copiar"), 1600);
+  });
+  wrap.appendChild(b);
+  return wrap;
+}
+function prepararCodigos() {
+  $$('script[type="text/x-java"]').forEach(s => {
+    const src = s.textContent.replace(/^\n/, "").replace(/\s+$/, "");
+    s.replaceWith(bloqueCodigo(src));
+  });
+}
+
+/* ============================================================
+   MOTOR GENÉRICO DE VISUALIZACIONES
+   cfg: { titulo, sub, opciones:[{id,etiqueta,valores:[{v,t}],def}],
+          init(opts) -> estado, paso(estado) -> {msg, tipo, fin},
+          pintar(estado, escena, ctx), msgInicial(estado) }
+   ============================================================ */
+const VELOCIDADES = { lenta: 1700, normal: 1000, rapida: 450 };
+function crearViz(cont, cfg) {
+  cont.innerHTML = "";
+  cont.setAttribute("role", "region");
+  cont.setAttribute("aria-label", "Visualización: " + cfg.titulo);
+  const cab = el("div", { class: "viz-cab" }, `<h3>▶ ${esc(cfg.titulo)}</h3><span class="sub">${cfg.sub || ""}</span>`);
+  const body = el("div", { class: "viz-body" });
+  const opcDiv = el("div", { class: "viz-opciones" });
+  const escena = el("div", { class: "viz-escena" });
+  const explica = el("div", { class: "explica", "aria-live": "polite" });
+  const hist = el("ol", { class: "historial", "aria-label": "Pasos anteriores" });
+  const ctrl = el("div", { class: "viz-controles" });
+  const opts = {};
+  (cfg.opciones || []).forEach(o => {
+    opts[o.id] = o.def;
+    const fs = el("fieldset");
+    fs.appendChild(el("legend", {}, esc(o.etiqueta)));
+    const seg = el("div", { class: "seg", role: "group" });
+    o.valores.forEach(v => {
+      const b = el("button", { type: "button", "aria-pressed": String(v.v === o.def) }, esc(v.t));
+      b.addEventListener("click", () => {
+        opts[o.id] = v.v;
+        $$("button", seg).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+        reiniciar();
+      });
+      seg.appendChild(b);
+    });
+    fs.appendChild(seg); opcDiv.appendChild(fs);
+  });
+  if (cfg.opciones && cfg.opciones.length) body.appendChild(opcDiv);
+  body.appendChild(escena);
+  const bPlay = el("button", { class: "btn small prim", type: "button" }, "▶ Reproducir");
+  const bPaso = el("button", { class: "btn small", type: "button" }, "⏭ Paso");
+  const bReset = el("button", { class: "btn small", type: "button" }, "↺ Reiniciar");
+  const selVel = el("select", { "aria-label": "Velocidad" }, `<option value="lenta">Lenta</option><option value="normal" selected>Normal</option><option value="rapida">Rápida</option>`);
+  const lblVel = el("label", {}, "Velocidad ");
+  lblVel.appendChild(selVel);
+  ctrl.append(bPlay, bPaso, bReset, el("span", { class: "sep" }), lblVel);
+  cont.append(cab, body, explica, hist, ctrl);
+
+  let estado, n = 0, timer = null, fin = false;
+  const ctx = { repintar: () => cfg.pintar(estado, escena, ctx), opts, explicar: (m, t) => decir(m, t) };
+  function decir(msg, tipo) {
+    explica.className = "explica" + (tipo ? " " + tipo : "");
+    explica.innerHTML = (n ? `<span class="paso">Paso ${n}</span>` : `<span class="paso">Inicio</span>`) + msg;
+  }
+  function paso() {
+    if (fin) return;
+    n++;
+    const r = cfg.paso(estado) || {};
+    cfg.pintar(estado, escena, ctx);
+    decir(r.msg || "", r.tipo);
+    const li = el("li", {}, r.msg || "");
+    hist.appendChild(li);
+    hist.scrollTop = hist.scrollHeight;
+    if (r.fin) { fin = true; pausar(); bPlay.disabled = true; bPaso.disabled = true; }
+  }
+  function reproducir() {
+    if (fin) return;
+    bPlay.textContent = "⏸ Pausar"; bPlay.setAttribute("aria-pressed", "true");
+    paso();
+    if (!fin) timer = setInterval(() => { paso(); }, VELOCIDADES[selVel.value]);
+  }
+  function pausar() {
+    clearInterval(timer); timer = null;
+    bPlay.textContent = "▶ Reproducir"; bPlay.setAttribute("aria-pressed", "false");
+  }
+  function reiniciar() {
+    pausar(); n = 0; fin = false; hist.innerHTML = "";
+    bPlay.disabled = false; bPaso.disabled = false;
+    estado = cfg.init(opts);
+    cfg.pintar(estado, escena, ctx);
+    decir(cfg.msgInicial ? cfg.msgInicial(estado, opts) : "Pulsa ▶ Reproducir o ⏭ Paso.");
+  }
+  bPlay.addEventListener("click", () => (timer ? pausar() : reproducir()));
+  bPaso.addEventListener("click", () => { pausar(); paso(); });
+  bReset.addEventListener("click", reiniciar);
+  selVel.addEventListener("change", () => { if (timer) { pausar(); reproducir(); } });
+  // Pausar si el apartado se oculta
+  cont._pausar = pausar;
+  reiniciar();
+}
+const badge = e => `<span class="est est-${e}">${e}</span>`;
+function lineasCodigo(rows, marcas) {
+  // rows: [{t, mal}] ; marcas: {rowIndex: [html chips]}
+  return `<div class="codigo-viz" role="group" aria-label="Código">` + rows.map((r, i) => {
+    const m = marcas[i] || [];
+    return `<div class="ln${m.length ? " act" : ""}${r.mal ? " mal" : ""}"><span>${resaltar(r.t)}</span><span class="marcas">${m.join("")}</span></div>`;
+  }).join("") + `</div>`;
+}
+function chip(nombre, extra) { return `<span class="chip${extra ? " gris" : ""}">${esc(nombre)}${extra ? " " + extra : ""}</span>`; }
+function fichas(libres, total, etiqueta) {
+  let h = `<div class="fichas" role="img" aria-label="${libres} permiso${libres === 1 ? "" : "s"} libre${libres === 1 ? "" : "s"}">`;
+  for (let i = 0; i < total; i++) h += i < libres ? `<span class="ficha" aria-hidden="true">✓</span>` : `<span class="ficha vacia" aria-hidden="true">·</span>`;
+  if (total === 0 && libres === 0) h += `<span class="ficha vacia" aria-hidden="true">·</span>`;
+  return h + `</div>`;
+}
+
+/* ============================================================
+   VIZ 1 · CICLO DE VIDA
+   ============================================================ */
+const NODOS = {
+  NEW: { x: 80, y: 200, w: 110 }, RUNNABLE: { x: 370, y: 200, w: 140 }, TERMINATED: { x: 665, y: 200, w: 150 },
+  TIMED_WAITING: { x: 370, y: 52, w: 176 }, WAITING: { x: 205, y: 345, w: 126 }, BLOCKED: { x: 535, y: 345, w: 126 }
+};
+const TRANS = [
+  { de: "NEW", a: "RUNNABLE", off: 0, met: "start()", txt: "El hilo pasa a la cola del planificador y correrá cuando le toque CPU. Solo se puede llamar una vez." },
+  { de: "RUNNABLE", a: "TIMED_WAITING", off: 14, met: "sleep(ms), join(ms), tryAcquire(t, u)", txt: "Espera con tiempo límite." },
+  { de: "TIMED_WAITING", a: "RUNNABLE", off: 14, met: "Pasa el tiempo o llega el aviso", txt: "Vuelve a RUNNABLE: listo para usar CPU." },
+  { de: "RUNNABLE", a: "WAITING", off: 14, met: "join(), wait(), Semaphore.acquire()", txt: "Espera sin límite. Un hilo parado en acquire() está en WAITING, no en BLOCKED." },
+  { de: "WAITING", a: "RUNNABLE", off: 14, met: "Termina el otro hilo, notify / notifyAll, release()", txt: "Llega lo que esperaba y vuelve a RUNNABLE." },
+  { de: "RUNNABLE", a: "BLOCKED", off: 14, met: "Llegar a un synchronized ocupado", txt: "Otro hilo tiene el cerrojo. BLOCKED solo aparece con synchronized." },
+  { de: "BLOCKED", a: "RUNNABLE", off: 14, met: "Se libera el cerrojo", txt: "El hilo que tenía el cerrojo sale del synchronized; este puede entrar." },
+  { de: "RUNNABLE", a: "TERMINATED", off: 0, met: "Fin de run() (bien o con excepción)", txt: "Estado final: no se puede reiniciar. Otro start() lanza IllegalThreadStateException." }
+];
+const TOUR_COD = [
+  { t: "Thread informe = new Thread(tarea, \"Informe\");" },
+  { t: "informe.start();" },
+  { t: "// dentro de run() (try-catch omitidos):" },
+  { t: "Thread.sleep(500);" },
+  { t: "synchronized (cerrojo) { escribirCabecera(); }" },
+  { t: "datosListos.acquire();" },
+  { t: "generarInforme();   // y run() termina" }
+];
+const TOUR = [
+  { e: "RUNNABLE", t: 0, l: 1, m: "<code>informe.start()</code>: pasa de NEW a <b>RUNNABLE</b>. Está listo; correrá cuando le toque CPU (Java no distingue «ejecutándose» de «listo»)." },
+  { e: "TIMED_WAITING", t: 1, l: 3, m: "<code>Thread.sleep(500)</code>: espera con tiempo límite → <b>TIMED_WAITING</b>." },
+  { e: "RUNNABLE", t: 2, l: 3, m: "Pasan los 500 ms: vuelve a <b>RUNNABLE</b>." },
+  { e: "BLOCKED", t: 5, l: 4, m: "Llega a <code>synchronized (cerrojo)</code>, pero otro hilo tiene el cerrojo → <b>BLOCKED</b>." },
+  { e: "RUNNABLE", t: 6, l: 4, m: "El otro hilo sale del bloque y suelta el cerrojo: Informe entra y vuelve a <b>RUNNABLE</b>." },
+  { e: "WAITING", t: 3, l: 5, m: "<code>datosListos.acquire()</code> sin permisos: espera sin límite → <b>WAITING</b> (no BLOCKED: no es un synchronized)." },
+  { e: "RUNNABLE", t: 4, l: 5, m: "Un departamento hace <code>datosListos.release()</code>: Informe coge el permiso y vuelve a <b>RUNNABLE</b>." },
+  { e: "TERMINATED", t: 7, l: 6, m: "<code>run()</code> acaba → <b>TERMINATED</b>. Es definitivo: no se puede reiniciar.", fin: true }
+];
+function geomArista(tr) {
+  const A = NODOS[tr.de], B = NODOS[tr.a], H = 22;
+  let dx = B.x - A.x, dy = B.y - A.y; const L = Math.hypot(dx, dy); dx /= L; dy /= L;
+  const px = -dy * tr.off, py = dx * tr.off;
+  const clip = (N, sx, sy, sign) => {
+    const t = Math.min((N.w / 2 + 4) / Math.abs(dx || 1e-9), (H + 4) / Math.abs(dy || 1e-9));
+    return [N.x + px + sign * dx * t, N.y + py + sign * dy * t];
+  };
+  const p1 = clip(A, 0, 0, 1), p2 = clip(B, 0, 0, -1);
+  const mx = (p1[0] + p2[0]) / 2 + (tr.off ? -dy * Math.sign(tr.off) * 13 : 0);
+  const my = (p1[1] + p2[1]) / 2 + (tr.off ? dx * Math.sign(tr.off) * 13 : -14);
+  return { p1, p2, mx, my };
+}
+function vizEstados(cont) {
+  crearViz(cont, {
+    titulo: "Diagrama de los 6 estados",
+    sub: "Pulsa una transición para ver qué método la provoca, o reproduce la vida del hilo «Informe».",
+    init: () => ({ i: -1, estado: "NEW", sel: null, linea: 0 }),
+    msgInicial: () => "<code>new Thread(...)</code>: el hilo existe pero no ha arrancado → <b>NEW</b>. Pulsa ▶ para seguir su vida o elige una transición de la lista.",
+    paso(s) {
+      s.i++; const p = TOUR[s.i];
+      s.estado = p.e; s.sel = p.t; s.linea = p.l;
+      return { msg: p.m, fin: !!p.fin, tipo: p.fin ? "exito" : "" };
+    },
+    pintar(s, esc_, ctx) {
+      let svg = `<svg class="estados-svg" viewBox="0 0 760 400" role="img" aria-label="Diagrama de estados. Estado actual del hilo: ${s.estado}">
+      <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="fl-sel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>`;
+      TRANS.forEach((tr, i) => {
+        const g = geomArista(tr), sel = s.sel === i;
+        const d = `M${g.p1[0].toFixed(1)},${g.p1[1].toFixed(1)} L${g.p2[0].toFixed(1)},${g.p2[1].toFixed(1)}`;
+        svg += `<g class="arista${sel ? " sel" : ""}" data-t="${i}"><path class="hit" d="${d}"/><path d="${d}" marker-end="url(#${sel ? "fl-sel" : "fl"})"/>
+        <circle cx="${g.mx}" cy="${g.my}" r="11"/><text x="${g.mx}" y="${g.my}">${i + 1}</text></g>`;
+      });
+      for (const k in NODOS) {
+        const N = NODOS[k], act = s.estado === k;
+        svg += `<g class="nodo${act ? " act" : ""}"><rect x="${N.x - N.w / 2}" y="${N.y - 22}" width="${N.w}" height="44" rx="10"/><text x="${N.x}" y="${N.y}">${k}</text>`;
+        if (act) svg += `<text x="${N.x}" y="${N.y + (k === "WAITING" || k === "BLOCKED" ? -34 : 36)}" style="font:700 14px var(--sans);fill:var(--accent)">● Informe está aquí</text>`;
+        svg += `</g>`;
+      }
+      svg += `</svg>`;
+      let lista = `<ul class="trans-lista" aria-label="Transiciones">` + TRANS.map((tr, i) =>
+        `<li><button type="button" data-t="${i}" aria-pressed="${s.sel === i}"><span class="bola" aria-hidden="true">${i + 1}</span><span><b>${tr.de} → ${tr.a}</b><br><span style="color:var(--muted)">${esc(tr.met)}</span></span></button></li>`).join("") + `</ul>`;
+      let det = "";
+      if (s.sel !== null) { const tr = TRANS[s.sel]; det = `<div class="detalle-trans" aria-live="polite"><b>Transición ${s.sel + 1}: ${tr.de} → ${tr.a}</b><br>Lo provoca: <code>${esc(tr.met)}</code><br>${esc(tr.txt)}</div>`; }
+      const marc = {}; marc[s.linea] = [chip("Informe")];
+      esc_.innerHTML = `<div class="estados-wrap"><div>${svg}<h4 style="margin:10px 0 4px;font-size:.9rem">Código del recorrido</h4>${lineasCodigo(TOUR_COD, marc)}</div><div>${lista}${det}</div></div>`;
+      $$("[data-t]", esc_).forEach(b => b.addEventListener("click", () => {
+        s.sel = +b.dataset.t; ctx.repintar();
+        const tr = TRANS[s.sel];
+        ctx.explicar(`Transición ${s.sel + 1}: <b>${tr.de} → ${tr.a}</b>. La provoca <code>${esc(tr.met)}</code>.`);
+        const nb = $(`button[data-t="${s.sel}"]`, esc_); if (nb && b.tagName === "BUTTON") nb.focus();
+      }));
+    }
+  });
+}
+
+/* ============================================================
+   VIZ 2 · CONDICIÓN DE CARRERA
+   ============================================================ */
+const K_CARRERA = 3;
+function vizCarrera(cont) {
+  crearViz(cont, {
+    titulo: "4 taquillas venden entradas: vendidas++",
+    sub: `Cada taquilla hace ${K_CARRERA} ventas. Esperado: ${4 * K_CARRERA}. vendidas++ son tres pasos: leer → sumar → escribir.`,
+    opciones: [{ id: "sync", etiqueta: "Versión:", def: "no", valores: [{ v: "no", t: "Sin synchronized" }, { v: "si", t: "Con synchronized" }] }],
+    init(o) {
+      const sync = o.sync === "si";
+      return {
+        sync, mem: 0, hechos: 0, cerrojo: null, actual: null,
+        hilos: [1, 2, 3, 4].map(i => ({ nombre: "Taquilla " + i, corto: "T" + i, fase: sync ? "entrar" : "leer", tmp: null, leido: null, n: 0, estado: "RUNNABLE" }))
+      };
+    },
+    msgInicial: (s) => s.sync
+      ? "Con <code>synchronized (cerrojo)</code>: solo una taquilla puede estar en la sección crítica. Las demás que lleguen se quedan <b>BLOCKED</b>."
+      : "Sin sincronizar: el planificador puede quitar la CPU a una taquilla entre leer y escribir. Observa cuándo se «machaca» un valor.",
+    paso(s) {
+      const eleg = s.hilos.filter(h => h.estado === "RUNNABLE");
+      let pre = "";
+      let h = s.actual && s.actual.estado === "RUNNABLE" ? s.actual : null;
+      if (!h || (eleg.length > 1 && Math.random() < 0.35)) {
+        const otros = eleg.filter(x => x !== h);
+        const nuevo = otros[Math.floor(Math.random() * otros.length)];
+        if (h || s.actual) pre = `<i>Fin de quantum → el SO pasa la CPU a ${nuevo.nombre}.</i> `;
+        h = nuevo;
+      }
+      s.actual = h;
+      let msg = "", tipo = "";
+      const sig = () => { if (h.n >= K_CARRERA) { h.estado = "TERMINATED"; h.fase = "fin"; } else h.fase = s.sync ? "entrar" : "leer"; };
+      switch (h.fase) {
+        case "entrar":
+          if (!s.cerrojo) { s.cerrojo = h; h.fase = "leer"; msg = `<b>${h.nombre}</b> entra en <code>synchronized</code> y coge el cerrojo.`; }
+          else { h.estado = "BLOCKED"; msg = `<b>${h.nombre}</b> intenta entrar, pero el cerrojo lo tiene ${s.cerrojo.nombre} → <b>BLOCKED</b>.`; }
+          break;
+        case "leer":
+          h.tmp = s.mem; h.leido = s.mem; h.fase = "sumar";
+          msg = `<b>${h.nombre}</b> <u>lee</u> vendidas = ${s.mem} en su copia (tmp = ${s.mem}).`; break;
+        case "sumar":
+          h.tmp++; h.fase = "escribir";
+          msg = `<b>${h.nombre}</b> <u>suma</u>: tmp = ${h.tmp} (en memoria vendidas sigue valiendo ${s.mem}).`; break;
+        case "escribir": {
+          const pisado = s.mem !== h.leido;
+          const antes = s.mem;
+          s.mem = h.tmp; h.n++; s.hechos++;
+          msg = `<b>${h.nombre}</b> <u>escribe</u> vendidas = ${h.tmp}.`;
+          if (pisado) { msg += ` ⚠ <b>¡Incremento perdido!</b> Otro hilo había escrito ${antes} después de que ${h.nombre} leyera ${h.leido}: se machaca su venta.`; tipo = "alerta"; }
+          if (s.sync) h.fase = "salir"; else sig();
+          break;
+        }
+        case "salir": {
+          s.cerrojo = null; h.fase = "";
+          const bloq = s.hilos.filter(x => x.estado === "BLOCKED");
+          bloq.forEach(x => (x.estado = "RUNNABLE"));
+          msg = `<b>${h.nombre}</b> sale del bloque y suelta el cerrojo.` + (bloq.length ? ` ${bloq.map(x => x.nombre).join(", ")} pasa${bloq.length > 1 ? "n" : ""} de BLOCKED a RUNNABLE y compite${bloq.length > 1 ? "n" : ""} por entrar.` : "");
+          sig(); break;
+        }
+      }
+      if (h.estado === "TERMINATED") msg += ` ${h.nombre} termina sus ventas → TERMINATED.`;
+      const fin = s.hilos.every(x => x.estado === "TERMINATED");
+      if (fin) {
+        const perd = 4 * K_CARRERA - s.mem;
+        return { msg: pre + msg + ` <b>Fin:</b> vendidas = ${s.mem}, esperado ${4 * K_CARRERA}. ` + (perd ? `Se han perdido ${perd} venta${perd > 1 ? "s" : ""}. Repite: cada ejecución da un resultado distinto.` : (s.sync ? "Con synchronized no se pierde ninguna." : "Esta vez no se ha perdido ninguna por suerte; reinicia y verás que otras veces sí.")), tipo: perd ? "alerta" : "exito", fin: true };
+      }
+      return { msg: pre + msg, tipo };
+    },
+    pintar(s, escena) {
+      const perd = s.hechos - s.mem;
+      const filas = s.sync
+        ? [{ t: "synchronized (cerrojo) {" }, { t: "    tmp = vendidas;      // 1) leer" }, { t: "    tmp = tmp + 1;       // 2) sumar" }, { t: "    vendidas = tmp;      // 3) escribir" }, { t: "}                        // suelta el cerrojo" }]
+        : [{ t: "tmp = vendidas;      // 1) leer" }, { t: "tmp = tmp + 1;       // 2) sumar" }, { t: "vendidas = tmp;      // 3) escribir" }];
+      const idx = s.sync ? { entrar: 0, leer: 1, sumar: 2, escribir: 3, salir: 4 } : { leer: 0, sumar: 1, escribir: 2 };
+      const marc = {};
+      s.hilos.forEach(h => { if (h.fase in idx) (marc[idx[h.fase]] = marc[idx[h.fase]] || []).push(chip(h.corto, h.estado === "BLOCKED" ? "⛔" : "")); });
+      escena.innerHTML = `
+      <div class="marcador">
+        <div class="dato"><span>vendidas (memoria compartida)</span><b>${s.mem}</b></div>
+        <div class="dato"><span>ventas hechas</span><b>${s.hechos}</b></div>
+        <div class="dato ${perd ? "malo" : "bueno"}"><span>ventas perdidas</span><b>${perd ? "⚠ " + perd : "✓ 0"}</b></div>
+        ${s.sync ? `<div class="dato"><span>cerrojo</span><b style="font-size:1rem">${s.cerrojo ? "🔒 " + s.cerrojo.nombre : "🔓 libre"}</b></div>` : ""}
+      </div>
+      <div class="cols2">
+        <div><h4>Lo que de verdad ejecuta <code>vendidas++</code></h4>${lineasCodigo(filas, marc)}<p style="font-size:.82rem;color:var(--muted);margin:6px 0">Las etiquetas indican el siguiente paso de cada taquilla.</p></div>
+        <div><h4>Hilos</h4><div class="hilos">${s.hilos.map(h => `
+          <div class="hilo${s.actual === h ? " activo" : ""}"><div class="nom">${h.nombre}${badge(h.estado)}</div>
+          <div class="det">tmp = ${h.tmp === null ? "—" : h.tmp} · ventas ${h.n}/${K_CARRERA}${s.actual === h ? " · ▶ CPU" : ""}${s.cerrojo === h ? " · 🔒" : ""}</div></div>`).join("")}</div></div>
+      </div>`;
+    }
+  });
+}
+
+/* ============================================================
+   VIZ 3 · SEMÁFORO
+   ============================================================ */
+function vizSemaforo(cont) {
+  crearViz(cont, {
+    titulo: "Los permisos como fichas",
+    sub: "acquire() coge una ficha (si no hay, el hilo espera en WAITING); release() la devuelve y despierta a quien espere.",
+    opciones: [{ id: "p", etiqueta: "Permisos iniciales:", def: "1", valores: [{ v: "1", t: "1 · mutex" }, { v: "3", t: "N = 3 · conexiones" }, { v: "0", t: "0 · aviso" }] }],
+    init(o) {
+      if (o.p === "0") return {
+        modo: 0, v: 0, cola: [], ptr: 0,
+        hilos: [{ nombre: "Informe", tipo: "inf", fase: "antes", estado: "RUNNABLE" },
+        ...[2, 1, 3].map((w, i) => ({ nombre: "Dep " + (i + 1), tipo: "dep", fase: "trabajando", w, estado: "RUNNABLE" }))]
+      };
+      const N = +o.p, k = N === 1 ? 4 : 5;
+      return {
+        modo: N, v: N, cola: [], ptr: 0,
+        hilos: Array.from({ length: k }, (_, i) => ({ nombre: (N === 1 ? "Taquilla " : "Hilo ") + (i + 1), fase: "antes", w: 2, estado: "RUNNABLE" }))
+      };
+    },
+    msgInicial: s => s.modo === 1 ? "<code>new Semaphore(1)</code>: una sola ficha → mutex. Solo una taquilla puede vender a la vez."
+      : s.modo === 3 ? "<code>new Semaphore(3)</code>: 3 fichas → como máximo 3 hilos usan una conexión a la BD a la vez; el resto espera."
+        : "<code>new Semaphore(0)</code>: no hay fichas. El informe hará <code>acquire(3)</code> y esperará a que los 3 departamentos hagan <code>release()</code>.",
+    paso(s) {
+      const cand = s.hilos.map((h, i) => [h, i]).filter(([h]) => h.estado === "RUNNABLE");
+      if (!cand.length) return { msg: "No queda ningún hilo que pueda avanzar.", fin: true, tipo: "alerta" };
+      let pick = cand.find(([, i]) => i >= s.ptr) || cand[0];
+      const [h, i] = pick; s.ptr = (i + 1) % s.hilos.length; s.actual = h;
+      let msg = "";
+      if (s.modo === 0) {
+        if (h.tipo === "inf") {
+          if (h.fase === "antes") {
+            if (s.v >= 3) { s.v -= 3; h.fase = "dentro"; msg = `<b>Informe</b> hace <code>acquire(3)</code>: hay 3 avisos, los consume y sigue.`; }
+            else { h.estado = "WAITING"; h.fase = "esperando"; s.cola.push(h); msg = `<b>Informe</b> hace <code>datosListos.acquire(3)</code>: hay ${s.v} permisos → <b>WAITING</b> hasta que haya 3.`; }
+          } else if (h.fase === "dentro") { h.fase = "fin"; h.estado = "TERMINATED"; msg = `<b>Informe</b> genera el informe y termina. No hace release(): los avisos se consumen.`; }
+        } else {
+          if (h.fase === "trabajando") {
+            h.w--; msg = `<b>${h.nombre}</b> calcula sus datos…`;
+            if (h.w <= 0) h.fase = "avisar";
+          } else if (h.fase === "avisar") {
+            s.v++; h.fase = "despues";
+            msg = `<b>${h.nombre}</b> hace <code>datosListos.release()</code> → permisos = ${s.v}.`;
+            const inf = s.hilos[0];
+            if (inf.estado === "WAITING" && s.v >= 3) { s.v -= 3; inf.estado = "RUNNABLE"; inf.fase = "dentro"; s.cola = []; msg += ` Ya hay 3: <b>Informe despierta</b>, coge los 3 permisos y pasa a RUNNABLE.`; }
+            else if (inf.estado === "WAITING") msg += ` Informe sigue en WAITING (necesita 3).`;
+          } else if (h.fase === "despues") { h.fase = "fin"; h.estado = "TERMINATED"; msg = `<b>${h.nombre}</b> sigue trabajando después de avisar y termina. (Con <code>join()</code> habría que esperar a esto; el semáforo avisa antes.)`; }
+        }
+      } else {
+        if (h.fase === "antes") {
+          if (s.v > 0) { s.v--; h.fase = "dentro"; msg = `<b>${h.nombre}</b> hace <code>acquire()</code>: coge una ficha (quedan ${s.v}) y entra en la sección crítica.`; }
+          else { h.estado = "WAITING"; h.fase = "esperando"; s.cola.push(h); msg = `<b>${h.nombre}</b> hace <code>acquire()</code>: no quedan fichas → <b>WAITING</b>.`; }
+        } else if (h.fase === "dentro") {
+          h.w--; msg = `<b>${h.nombre}</b> está ${s.modo === 1 ? "vendiendo una entrada" : "usando su conexión"} (sección crítica).`;
+          if (h.w <= 0) h.fase = "soltar";
+        } else if (h.fase === "soltar") {
+          h.fase = "fin"; h.estado = "TERMINATED";
+          if (s.cola.length) {
+            const w = s.cola.shift(); w.estado = "RUNNABLE"; w.fase = "dentro";
+            msg = `<b>${h.nombre}</b> hace <code>release()</code> en el <code>finally</code>: devuelve la ficha y despierta a <b>${w.nombre}</b>, que la coge y pasa de WAITING a RUNNABLE.`;
+          } else { s.v++; msg = `<b>${h.nombre}</b> hace <code>release()</code> en el <code>finally</code>: devuelve la ficha (libres: ${s.v}).`; }
+          msg += ` ${h.nombre} termina.`;
+        }
+      }
+      const fin = s.hilos.every(x => x.estado === "TERMINATED");
+      if (fin) msg += s.modo === 0 ? " <b>Fin:</b> el informe solo arrancó cuando llegaron los 3 avisos." : ` <b>Fin:</b> nunca hubo más de ${s.modo} hilo${s.modo > 1 ? "s" : ""} a la vez en la sección crítica.`;
+      return { msg, fin, tipo: fin ? "exito" : "" };
+    },
+    pintar(s, escena) {
+      const total = s.modo === 0 ? 3 : s.modo;
+      const dentro = s.hilos.filter(h => h.fase === "dentro" && h.tipo !== "inf").length;
+      const det = h => {
+        if (s.modo === 0) {
+          if (h.tipo === "inf") return h.fase === "antes" ? "va a hacer acquire(3)" : h.fase === "esperando" ? "espera en acquire(3)" : h.fase === "dentro" ? "generando informe" : "terminado";
+          return h.fase === "trabajando" ? "calculando datos" : h.fase === "avisar" ? "va a hacer release()" : h.fase === "despues" ? "avisó; sigue trabajando" : "terminado";
+        }
+        return h.fase === "antes" ? "va a hacer acquire()" : h.fase === "esperando" ? "espera en acquire()" : h.fase === "dentro" || h.fase === "soltar" ? "🎟 dentro (tiene ficha)" : "terminado";
+      };
+      const codigo = s.modo === 0
+        ? `<div class="cols2"><div><h4>Cada departamento</h4>${lineasCodigo([{ t: "calcularDatos();" }, { t: "datosListos.release();   // aviso" }], {})}</div><div><h4>Informe</h4>${lineasCodigo([{ t: "datosListos.acquire(3);  // espera 3 avisos" }, { t: "generarInforme();" }], {})}</div></div>`
+        : lineasCodigo([{ t: "semaforo.acquire();          // FUERA del try" }, { t: "try {" }, { t: s.modo === 1 ? "    venderEntrada();" : "    usarConexion();" }, { t: "} finally {" }, { t: "    semaforo.release();      // SIEMPRE en finally" }, { t: "}" }], {});
+      escena.innerHTML = `
+      <div class="sems"><div class="sem"><h4><span>${s.modo === 0 ? "datosListos" : "semaforo"}</span><span>permisos: ${s.v}</span></h4>${fichas(s.v, total)}
+      <div class="cola">${s.cola.length ? "Esperan (WAITING): " + s.cola.map(h => h.nombre).join(", ") : "Nadie esperando"}</div></div>
+      ${s.modo ? `<div class="sem"><h4><span>En la sección crítica</span><span>${dentro} / ${s.modo}</span></h4><div class="cola">${s.hilos.filter(h => h.fase === "dentro" || h.fase === "soltar").map(h => h.nombre).join(", ") || "—"}</div></div>` : ""}</div>
+      <div class="hilos" style="margin-bottom:12px">${s.hilos.map(h => `<div class="hilo${s.actual === h ? " activo" : ""}"><div class="nom">${h.nombre}${badge(h.estado)}</div><div class="det">${det(h)}</div></div>`).join("")}</div>
+      ${codigo}`;
+    }
+  });
+}
+
+/* ============================================================
+   VIZ 4 · PRODUCTOR-CONSUMIDOR CON SEMÁFOROS
+   ============================================================ */
+const CAP = 3, POR_HILO = 3;
+function filasProd(inv) {
+  return [
+    { t: inv ? "mutex.acquire();" : "huecos.acquire();", mal: inv },
+    { t: inv ? "huecos.acquire();   // ← espera con el mutex cogido" : "mutex.acquire();", mal: inv },
+    { t: "try {" }, { t: "    buffer[posMeter] = pedido;" }, { t: "    posMeter = (posMeter + 1) % buffer.length;" },
+    { t: "} finally {" }, { t: "    mutex.release();" }, { t: "}" }, { t: "pedidos.release();" }];
+}
+const FILAS_CONS = [{ t: "pedidos.acquire();" }, { t: "mutex.acquire();" }, { t: "try {" }, { t: "    p = buffer[posSacar]; buffer[posSacar] = null;" }, { t: "    posSacar = (posSacar + 1) % buffer.length;" }, { t: "} finally {" }, { t: "    mutex.release();" }, { t: "}" }, { t: "huecos.release();" }];
+const OP_FILA = [0, 1, 3, 6, 8];
+function vizProdCons(cont) {
+  crearViz(cont, {
+    titulo: "Búfer circular de pedidos con 3 semáforos",
+    sub: `Capacidad ${CAP}. 2 productores × ${POR_HILO} pedidos = 2 consumidores × ${POR_HILO}. Los consumidores arrancan un poco más tarde.`,
+    opciones: [{ id: "orden", etiqueta: "Orden en el productor:", def: "ok", valores: [{ v: "ok", t: "✓ huecos → mutex (correcto)" }, { v: "mal", t: "✗ mutex → huecos (interbloqueo)" }] }],
+    init(o) {
+      const inv = o.orden === "mal";
+      const sem = { huecos: { v: CAP, cola: [] }, pedidos: { v: 0, cola: [] }, mutex: { v: 1, cola: [] } };
+      const P = inv ? ["acq:mutex", "acq:huecos", "meter", "rel:mutex", "rel:pedidos"] : ["acq:huecos", "acq:mutex", "meter", "rel:mutex", "rel:pedidos"];
+      const C = ["acq:pedidos", "acq:mutex", "sacar", "rel:mutex", "rel:huecos"];
+      const mk = (nombre, tipo, ops) => ({ nombre, tipo, ops, pc: 0, hechos: 0, estado: tipo === "C" ? "NEW" : "RUNNABLE", espera: null, mutex: false });
+      return { inv, sem, buffer: Array(CAP).fill(null), posMeter: 0, posSacar: 0, n: 0, ptr: 0, arrancados: false, actual: null,
+        hilos: [mk("P1", "P", P), mk("P2", "P", P), mk("C1", "C", C), mk("C2", "C", C)] };
+    },
+    msgInicial: s => s.inv
+      ? "Versión <b>incorrecta</b>: el productor coge el <code>mutex</code> y después espera <code>huecos</code>. Reproduce y observa qué pasa cuando el búfer se llena."
+      : "Versión correcta: primero el semáforo de condición (<code>huecos</code> / <code>pedidos</code>), después el <code>mutex</code>.",
+    paso(s) {
+      s.n++;
+      const run = () => s.hilos.filter(h => h.estado === "RUNNABLE");
+      if (!s.arrancados && (s.n >= 18 || !run().length)) {
+        s.arrancados = true; s.hilos.forEach(h => { if (h.estado === "NEW") h.estado = "RUNNABLE"; });
+        s.actual = null;
+        return { msg: "<code>c1.start(); c2.start();</code> Arrancan los consumidores C1 y C2 (NEW → RUNNABLE)." };
+      }
+      const cand = s.hilos.map((h, i) => [h, i]).filter(([h]) => h.estado === "RUNNABLE");
+      const [h, i] = cand.find(([, i]) => i >= s.ptr) || cand[0];
+      s.ptr = (i + 1) % s.hilos.length; s.actual = h;
+      const op = h.ops[h.pc];
+      let msg = "";
+      const avanzar = () => {
+        h.pc++;
+        if (h.pc === h.ops.length) { h.pc = 0; h.hechos++; if (h.hechos === POR_HILO) h.estado = "TERMINATED"; }
+      };
+      const [tipo, nom] = op.split(":");
+      if (tipo === "acq") {
+        const sm = s.sem[nom];
+        if (sm.v > 0) {
+          sm.v--; if (nom === "mutex") h.mutex = true;
+          msg = `<b>${h.nombre}</b> hace <code>${nom}.acquire()</code>: lo consigue (${nom} = ${sm.v}).`;
+          avanzar();
+        } else {
+          h.estado = "WAITING"; h.espera = nom; sm.cola.push(h);
+          msg = `<b>${h.nombre}</b> hace <code>${nom}.acquire()</code>: ${nom} = 0 → <b>WAITING</b>`;
+          if (nom === "huecos") msg += h.mutex ? " <b>¡con el mutex cogido!</b> Nadie más podrá tocar el búfer." : " (sin el mutex: los consumidores pueden entrar).";
+          else if (nom === "pedidos") msg += " (búfer vacío).";
+          else msg += ` (el mutex lo tiene ${s.hilos.find(x => x.mutex).nombre}).`;
+        }
+      } else if (tipo === "rel") {
+        const sm = s.sem[nom];
+        if (nom === "mutex") h.mutex = false;
+        msg = `<b>${h.nombre}</b> hace <code>${nom}.release()</code>`;
+        if (sm.cola.length) {
+          const w = sm.cola.shift(); w.estado = "RUNNABLE"; w.espera = null; if (nom === "mutex") w.mutex = true;
+          w.pc++;
+          msg += `: despierta a <b>${w.nombre}</b>, que coge el permiso (WAITING → RUNNABLE).`;
+        } else { sm.v++; msg += ` → ${nom} = ${sm.v}.`; }
+        if (nom === "pedidos") msg += " Aviso: hay un pedido más.";
+        if (nom === "huecos") msg += " Aviso: hay un hueco más.";
+        avanzar();
+      } else if (tipo === "meter") {
+        const p = `${h.nombre}-${h.hechos + 1}`;
+        s.buffer[s.posMeter] = p;
+        msg = `<b>${h.nombre}</b> (con el mutex) mete <b>${p}</b> en la posición ${s.posMeter}; posMeter pasa a ${(s.posMeter + 1) % CAP}.`;
+        s.posMeter = (s.posMeter + 1) % CAP; avanzar();
+      } else {
+        const p = s.buffer[s.posSacar]; s.buffer[s.posSacar] = null;
+        msg = `<b>${h.nombre}</b> (con el mutex) saca <b>${p}</b> de la posición ${s.posSacar}; posSacar pasa a ${(s.posSacar + 1) % CAP}.`;
+        s.posSacar = (s.posSacar + 1) % CAP; avanzar();
+      }
+      if (h.estado === "TERMINATED") msg += ` ${h.nombre} termina sus ${POR_HILO} pedidos.`;
+      if (s.hilos.every(x => x.estado === "TERMINATED"))
+        return { msg: msg + ` <b>Fin:</b> producidos ${2 * POR_HILO} = consumidos ${2 * POR_HILO}. Nadie se quedó esperando.`, fin: true, tipo: "exito" };
+      if (s.arrancados && !run().length) {
+        const dueño = s.hilos.find(x => x.mutex);
+        return {
+          msg: msg + ` <br><b>⛔ INTERBLOQUEO.</b> Todos los hilos están en WAITING. ${dueño ? `<b>${dueño.nombre}</b> tiene el mutex y espera en <code>huecos</code> (búfer lleno)` : "Un productor tiene el mutex y espera hueco"}; los consumidores, para crear un hueco, necesitan el mutex. Cada uno espera algo que tiene el otro: nadie avanza. Así se detecta: <code>prod.join(3000)</code> → <code>prod.isAlive() &amp;&amp; cons.isAlive()</code> → <code>getState()</code> = WAITING → <code>System.exit(1)</code>.`,
+          fin: true, tipo: "alerta"
+        };
+      }
+      return { msg };
+    },
+    pintar(s, escena) {
+      const marcP = {}, marcC = {};
+      s.hilos.forEach(h => {
+        if (h.estado === "TERMINATED" || h.estado === "NEW") return;
+        const m = h.tipo === "P" ? marcP : marcC, f = OP_FILA[h.pc];
+        (m[f] = m[f] || []).push(chip(h.nombre, h.estado === "WAITING" ? "⏸" : ""));
+      });
+      const semBox = (nom, total) => {
+        const sm = s.sem[nom];
+        const dueño = nom === "mutex" ? s.hilos.find(x => x.mutex) : null;
+        return `<div class="sem"><h4><span>${nom}</span><span>= ${sm.v}</span></h4>${fichas(sm.v, total)}
+        <div class="cola">${nom === "mutex" ? (dueño ? "🔒 Lo tiene: " + dueño.nombre + "<br>" : "🔓 Libre<br>") : ""}${sm.cola.length ? "Esperan (WAITING): " + sm.cola.map(h => h.nombre).join(", ") : "Nadie esperando"}</div></div>`;
+      };
+      const celdas = s.buffer.map((c, i) => `<div class="celda${c ? " llena" : ""}" aria-label="Posición ${i}: ${c || "vacía"}"><span class="idx">[${i}]</span>${c || "vacía"}
+        <span class="ptr">${[i === s.posMeter ? "▲ posMeter" : "", i === s.posSacar ? "▲ posSacar" : ""].filter(Boolean).join("<br>")}</span></div>`).join("");
+      escena.innerHTML = `
+      <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">
+        <div><h4 style="margin:4px 0;font-size:.9rem">Búfer (${s.buffer.filter(Boolean).length}/${CAP})</h4><div class="buffer">${celdas}</div></div>
+      </div>
+      <div class="sems">${semBox("huecos", CAP)}${semBox("pedidos", CAP)}${semBox("mutex", 1)}</div>
+      <div class="hilos" style="margin-bottom:12px">${s.hilos.map(h => `<div class="hilo${s.actual === h ? " activo" : ""}"><div class="nom">${h.nombre} ${h.tipo === "P" ? "(productor)" : "(consumidor)"}${badge(h.estado)}</div>
+      <div class="det">${h.estado === "WAITING" ? "espera en " + h.espera : h.estado === "NEW" ? "sin arrancar" : h.estado === "TERMINATED" ? "terminado" : "listo"}${h.mutex ? " · 🔒 mutex" : ""} · ${h.hechos}/${POR_HILO}</div></div>`).join("")}</div>
+      <div class="cols2"><div><h4>meter() · productores</h4>${lineasCodigo(filasProd(s.inv), marcP)}</div><div><h4>sacar() · consumidores</h4>${lineasCodigo(FILAS_CONS, marcC)}</div></div>`;
+    }
+  });
+}
+
+/* ============================================================
+   VIZ 5 · MONITOR wait()/notifyAll() frente a sleep()
+   ============================================================ */
+const CAP_M = 2;
+function vizMonitor(cont) {
+  crearViz(cont, {
+    titulo: "Mostrador de la cafetería como monitor",
+    sub: `Capacidad ${CAP_M}. 2 baristas dejan 2 cafés cada uno; 1 camarero recoge 4 y llega más tarde.`,
+    opciones: [{ id: "esp", etiqueta: "Con el mostrador lleno, el barista hace:", def: "wait", valores: [{ v: "wait", t: "✓ wait() (suelta el cerrojo)" }, { v: "sleep", t: "✗ sleep() (no lo suelta)" }] }],
+    init(o) {
+      const mk = (nombre, tipo, total) => ({ nombre, tipo, total, pc: 0, hechos: 0, estado: tipo === "C" ? "NEW" : "RUNNABLE" });
+      return { modo: o.esp, cafes: Array(CAP_M).fill(null), cant: 0, posD: 0, posR: 0, dueño: null, entrada: [], waitset: [], n: 0, ptr: 0, arrancado: false, sueños: 0, actual: null,
+        hilos: [mk("Barista 1", "B", 2), mk("Barista 2", "B", 2), mk("Camarero", "C", 4)] };
+    },
+    msgInicial: s => s.modo === "wait"
+      ? "Todos los métodos son <code>synchronized</code>: el cerrojo es el propio mostrador (<code>this</code>). Fíjate en la <b>cola de entrada</b> (BLOCKED) y en la <b>sala de espera de wait()</b> (WAITING)."
+      : "Versión <b>incorrecta</b>: con el mostrador lleno el barista hace <code>Thread.sleep(500)</code> dentro del <code>synchronized</code>. Observa qué le pasa al camarero.",
+    paso(s) {
+      s.n++;
+      const eleg = () => s.hilos.filter(h => h.estado === "RUNNABLE" || h.estado === "TIMED_WAITING");
+      if (!s.arrancado && (s.n >= 7 || !eleg().length)) {
+        s.arrancado = true; s.hilos[2].estado = "RUNNABLE"; s.actual = null;
+        return { msg: "Arranca el <b>Camarero</b> (NEW → RUNNABLE)." };
+      }
+      const cand = s.hilos.map((h, i) => [h, i]).filter(([h]) => h.estado === "RUNNABLE" || h.estado === "TIMED_WAITING");
+      if (!cand.length) return { msg: "Ningún hilo puede avanzar.", fin: true, tipo: "alerta" };
+      const [h, i] = cand.find(([, i]) => i >= s.ptr) || cand[0];
+      s.ptr = (i + 1) % s.hilos.length; s.actual = h;
+      const B = h.tipo === "B", met = B ? "dejar()" : "recoger()";
+      let msg = "";
+      const darCerrojo = () => {
+        if (s.dueño || !s.entrada.length) return "";
+        const w = s.entrada.shift(); s.dueño = w; w.estado = "RUNNABLE"; w.pc = 1;
+        return ` <b>${w.nombre}</b> coge el cerrojo y entra (BLOCKED → RUNNABLE); comprobará otra vez el <code>while</code>.`;
+      };
+      if (h.estado === "TIMED_WAITING") {
+        h.estado = "RUNNABLE";
+        msg = `Pasan los 500 ms: <b>${h.nombre}</b> despierta (RUNNABLE) <b>con el cerrojo todavía cogido</b> y vuelve a comprobar el <code>while</code>.`;
+      } else switch (h.pc) {
+        case 0:
+          if (!s.dueño) { s.dueño = h; h.pc = 1; msg = `<b>${h.nombre}</b> llama a <code>${met}</code> y coge el cerrojo del mostrador.`; }
+          else { h.estado = "BLOCKED"; s.entrada.push(h); msg = `<b>${h.nombre}</b> llama a <code>${met}</code>, pero el cerrojo lo tiene ${s.dueño.nombre} → <b>BLOCKED</b> (cola de entrada).`; }
+          break;
+        case 1: {
+          const espera = B ? s.cant === CAP_M : s.cant === 0;
+          if (!espera) { h.pc = 2; msg = `<b>${h.nombre}</b> comprueba <code>${B ? "while (cantidad == cafes.length)" : "while (cantidad == 0)"}</code>: falso (cantidad = ${s.cant}), sigue.`; break; }
+          if (s.modo === "sleep" && B) {
+            h.estado = "TIMED_WAITING"; s.sueños++;
+            msg = `<b>${h.nombre}</b>: mostrador lleno → <code>Thread.sleep(500)</code> → <b>TIMED_WAITING</b>, pero <b>sin soltar el cerrojo</b>.`;
+            const bloq = s.entrada.map(x => x.nombre);
+            if (s.sueños >= 3 && bloq.length) return {
+              msg: msg + ` <br><b>⛔ El programa no avanza.</b> ${bloq.join(", ")} sigue${bloq.length > 1 ? "n" : ""} en BLOCKED porque <code>sleep()</code> no suelta el cerrojo: el camarero nunca puede entrar a recoger, y el barista despertará, verá el mostrador lleno y volverá a dormir para siempre. Con <code>wait()</code> el cerrojo se suelta y el camarero entraría.`,
+              fin: true, tipo: "alerta"
+            };
+            break;
+          }
+          h.estado = "WAITING"; s.waitset.push(h); s.dueño = null;
+          msg = `<b>${h.nombre}</b>: ${B ? "mostrador lleno" : "mostrador vacío"} → <code>wait()</code>: <b>suelta el cerrojo</b> y pasa a <b>WAITING</b>.` + darCerrojo();
+          break;
+        }
+        case 2:
+          if (B) {
+            const c = `Café ${h.nombre.slice(-1)}.${h.hechos + 1}`;
+            s.cafes[s.posD] = c; s.posD = (s.posD + 1) % CAP_M; s.cant++;
+            msg = `<b>${h.nombre}</b> deja <b>${c}</b>; cantidad = ${s.cant}.`;
+          } else {
+            const c = s.cafes[s.posR]; s.cafes[s.posR] = null; s.posR = (s.posR + 1) % CAP_M; s.cant--;
+            msg = `<b>${h.nombre}</b> recoge <b>${c}</b>; cantidad = ${s.cant}.`;
+          }
+          h.pc = 3; break;
+        case 3: {
+          const desp = s.waitset.splice(0);
+          desp.forEach(w => { w.estado = "BLOCKED"; s.entrada.push(w); });
+          msg = `<b>${h.nombre}</b> hace <code>notifyAll()</code>` + (desp.length ? `: despierta a ${desp.map(w => w.nombre).join(", ")}, que pasa${desp.length > 1 ? "n" : ""} a <b>BLOCKED</b>: necesita${desp.length > 1 ? "n" : ""} recuperar el cerrojo antes de seguir.` : ": no hay nadie en wait(), no pasa nada.");
+          h.pc = 4; break;
+        }
+        case 4:
+          s.dueño = null; h.hechos++; h.pc = 0;
+          msg = `<b>${h.nombre}</b> sale de <code>${met}</code> y suelta el cerrojo.`;
+          if (h.hechos === h.total) { h.estado = "TERMINATED"; msg += ` ${h.nombre} ha terminado.`; }
+          msg += darCerrojo();
+          break;
+      }
+      if (s.hilos.every(x => x.estado === "TERMINATED")) return { msg: msg + " <b>Fin:</b> 4 cafés dejados = 4 recogidos.", fin: true, tipo: "exito" };
+      return { msg };
+    },
+    pintar(s, escena) {
+      const fila = h => h.pc;
+      const mB = {}, mC = {};
+      s.hilos.forEach(h => { if (h.estado === "TERMINATED" || h.estado === "NEW") return; const m = h.tipo === "B" ? mB : mC; (m[fila(h)] = m[fila(h)] || []).push(chip(h.nombre.replace("Barista ", "B"), h.estado === "RUNNABLE" ? "" : h.estado === "BLOCKED" ? "⛔" : "⏸")); });
+      const dejar = [{ t: "public synchronized void dejar(String cafe) {" },
+      s.modo === "sleep" ? { t: "    while (cantidad == cafes.length) Thread.sleep(500);  // ✗", mal: true } : { t: "    while (cantidad == cafes.length) wait();" },
+      { t: "    cafes[posDejar] = cafe; posDejar = ...; cantidad++;" }, { t: "    notifyAll();" }, { t: "}" }];
+      const recoger = [{ t: "public synchronized String recoger() {" }, { t: "    while (cantidad == 0) wait();" }, { t: "    cafe = cafes[posRecoger]; ...; cantidad--;" }, { t: "    notifyAll();" }, { t: "}" }];
+      escena.innerHTML = `
+      <div style="display:flex;gap:20px;flex-wrap:wrap">
+       <div><h4 style="margin:4px 0;font-size:.9rem">Mostrador (cantidad = ${s.cant}/${CAP_M})</h4><div class="buffer">${s.cafes.map((c, i) => `<div class="celda${c ? " llena" : ""}"><span class="idx">[${i}]</span>${c || "vacía"}</div>`).join("")}</div></div>
+      </div>
+      <div class="sems">
+        <div class="sem"><h4><span>Cerrojo (this)</span></h4><div>${s.dueño ? "🔒 Lo tiene: <b>" + s.dueño.nombre + "</b>" + (s.dueño.estado === "TIMED_WAITING" ? " (¡durmiendo!)" : "") : "🔓 Libre"}</div></div>
+        <div class="sem"><h4><span>Cola de entrada</span>${badge("BLOCKED")}</h4><div class="cola">${s.entrada.map(h => h.nombre).join(", ") || "vacía"}</div></div>
+        <div class="sem"><h4><span>Sala de espera de wait()</span>${badge("WAITING")}</h4><div class="cola">${s.waitset.map(h => h.nombre).join(", ") || "vacía"}</div></div>
+      </div>
+      <div class="hilos" style="margin-bottom:12px">${s.hilos.map(h => `<div class="hilo${s.actual === h ? " activo" : ""}"><div class="nom">${h.nombre}${badge(h.estado)}</div><div class="det">${s.dueño === h ? "🔒 tiene el cerrojo · " : ""}${h.hechos}/${h.total}</div></div>`).join("")}</div>
+      <div class="cols2"><div><h4>Baristas</h4>${lineasCodigo(dejar, mB)}</div><div><h4>Camarero</h4>${lineasCodigo(recoger, mC)}</div></div>
+      <p style="font-size:.84rem;color:var(--muted)">⛔ = BLOCKED (quiere el cerrojo) · ⏸ = WAITING o TIMED_WAITING</p>`;
+    }
+  });
+}
+
+/* ============================================================
+   VIZ 6 · POOL DE HILOS
+   ============================================================ */
+function vizPool(cont) {
+  const D = 0.5, DT = 0.25, HOR = 6;
+  // tareas: {lane, fila, ini, fin, et}
+  const tareas = [];
+  for (let k = 0; k < 12; k++) tareas.push({ lane: "sec", fila: 0, ini: k * D, fin: (k + 1) * D, et: "F" + (k + 1) });
+  for (let k = 0; k < 12; k++) tareas.push({ lane: "hil", fila: k, ini: 0, fin: D, et: "F" + (k + 1) });
+  for (let k = 0; k < 12; k++) tareas.push({ lane: "pool", fila: k % 4, ini: Math.floor(k / 4) * D, fin: (Math.floor(k / 4) + 1) * D, et: "F" + (k + 1) });
+  const LANES = [
+    { id: "sec", tit: "Secuencial (solo main)", filas: ["main"], fin: 6, hilos: 1 },
+    { id: "hil", tit: "Un hilo por tarea (12 × new Thread)", filas: Array.from({ length: 12 }, (_, i) => "Thread-" + i), fin: 0.5, hilos: 12 },
+    { id: "pool", tit: "Pool: Executors.newFixedThreadPool(4)", filas: [1, 2, 3, 4].map(i => "pool-1-thread-" + i), fin: 1.5, hilos: 4 }
+  ];
+  crearViz(cont, {
+    titulo: "12 facturas de 0,5 s: secuencial, 12 hilos y pool de 4",
+    sub: "Cada paso avanza 0,25 s. La línea roja marca el instante actual.",
+    init: () => ({ t: 0 }),
+    msgInicial: () => "<code>pool.execute()</code> × 12: las tareas van a la cola. Los 4 hilos del pool cogen F1–F4; F5–F12 esperan. En paralelo, 12 <code>new Thread</code> arrancan a la vez y <code>main</code> empieza F1 él solo.",
+    paso(s) {
+      s.t = Math.round((s.t + DT) * 100) / 100;
+      const t = s.t, partes = [];
+      const end = x => Math.abs(x - t) < 1e-6;
+      if (t <= 6 && end(Math.round(t / D) * D)) partes.push(`Secuencial: main termina F${Math.round(t / D)}${t < 6 ? ` y empieza F${Math.round(t / D) + 1}` : ""}.`);
+      if (end(0.5)) partes.push("12 hilos: terminan todos (0,5 s), pero se han creado 12 hilos: con 100 000 tareas serían 100 000 hilos.");
+      if (end(0.5)) partes.push("Pool: los 4 hilos terminan F1–F4 y, sin crear hilos nuevos, cogen F5–F8 de la cola.");
+      if (end(1)) partes.push("Pool: los mismos 4 hilos terminan F5–F8 y cogen F9–F12.");
+      if (end(1.5)) partes.push("Pool: terminan F9–F12. <code>pool.shutdown()</code> + <code>awaitTermination()</code> → <code>true</code>: listo en 1,5 s con solo 4 hilos.");
+      if (!partes.length) partes.push(t < 1.5 ? "Las tareas en curso avanzan…" : "Solo queda el secuencial, que sigue factura a factura…");
+      const fin = t >= HOR;
+      return { msg: `<b>t = ${fmtS(t)}</b> · ` + partes.join(" ") + (fin ? " <b>Resumen:</b> secuencial 6 s · 12 hilos 0,5 s (12 hilos creados) · pool de 4 ≈ 1,5 s (4 hilos reutilizados)." : ""), fin, tipo: fin ? "exito" : "" };
+    },
+    pintar(s, escena) {
+      const pct = x => (x / HOR * 100).toFixed(2) + "%";
+      const marcas = [0, 1, 2, 3, 4, 5, 6].map(x => `<span style="left:${pct(x)}">${x} s</span>`).join("");
+      const cola = tareas.filter(x => x.lane === "pool" && x.ini > s.t + 1e-6).map(x => `<span class="chip gris">${x.et}</span>`).join("") || "<span style='color:var(--muted)'>vacía</span>";
+      let h = `<div class="gantt">`;
+      LANES.forEach(L => {
+        const acabado = s.t >= L.fin - 1e-6;
+        h += `<h4><span>${L.tit}</span><span class="t">${L.hilos} hilo${L.hilos > 1 ? "s" : ""} · ${acabado ? "✓ terminado en " + fmtS(L.fin) : "en marcha…"}</span></h4>`;
+        if (L.id === "pool") h += `<div class="cola-tareas" aria-label="Cola de tareas del pool"><b style="font-size:.8rem;margin-right:4px">Cola:</b>${cola}</div>`;
+        L.filas.forEach((nom, f) => {
+          const bars = tareas.filter(x => x.lane === L.id && x.fila === f && x.ini < s.t - 1e-6).map(x => {
+            const curso = x.fin > s.t + 1e-6;
+            const fin = Math.min(x.fin, s.t);
+            return `<div class="barra${curso ? " curso" : ""}${x.lane === "pool" ? " b2" : ""}" style="left:${pct(x.ini)};width:${pct(fin - x.ini)}" title="${x.et}">${x.et}${curso ? "…" : ""}</div>`;
+          }).join("");
+          h += `<div class="fila"><span class="et">${nom}</span><div class="pista">${bars}<div class="ahora" style="left:${pct(s.t)}"></div></div></div>`;
+        });
+      });
+      h += `<div class="eje"><span></span><div class="marcas">${marcas}</div></div></div>`;
+      h += `<p style="font-size:.84rem;color:var(--muted)">Barras rayadas con «…» = factura en curso; barras lisas = terminada.</p>`;
+      escena.innerHTML = h;
+    }
+  });
+}
+
+/* ============================================================
+   VIZ 7 · scheduleAtFixedRate vs scheduleWithFixedDelay
+   ============================================================ */
+function vizProgramadas(cont) {
+  const P = 1, HOR = 6;
+  function ejec(dur, tipo) {
+    const r = []; let ini = 0, n = 0;
+    while (ini < HOR) {
+      r.push({ ini, fin: ini + dur, n: n + 1 });
+      n++;
+      ini = tipo === "rate" ? Math.max(n * P, ini + dur) : ini + dur + P;
+      ini = Math.round(ini * 100) / 100;
+    }
+    return r;
+  }
+  crearViz(cont, {
+    titulo: "AtFixedRate frente a WithFixedDelay (periodo/pausa = 1 s)",
+    sub: "Cada paso salta al siguiente instante en el que empieza o acaba una ejecución.",
+    opciones: [{ id: "dur", etiqueta: "La tarea tarda:", def: "0.4", valores: [{ v: "0.4", t: "0,4 s (menos que el periodo)" }, { v: "1.5", t: "1,5 s (más que el periodo)" }] }],
+    init(o) {
+      const dur = +o.dur;
+      const rate = ejec(dur, "rate"), delay = ejec(dur, "delay");
+      const evs = new Set();
+      [...rate, ...delay].forEach(e => { if (e.ini <= HOR) evs.add(e.ini); if (e.fin <= HOR) evs.add(e.fin); });
+      evs.add(HOR);
+      return { dur, rate, delay, t: 0, evs: [...evs].filter(x => x > 0).sort((a, b) => a - b), k: 0 };
+    },
+    msgInicial: s => `t = 0 s: las dos tareas empiezan a la vez (retraso inicial 0). Cada ejecución tarda ${fmtS(s.dur)}.`,
+    paso(s) {
+      s.t = s.evs[s.k++];
+      const t = s.t, partes = [];
+      const mira = (lista, nom, regla) => lista.forEach(e => {
+        if (Math.abs(e.fin - t) < 1e-6) partes.push(`${nom}: termina la ejecución ${e.n}.`);
+        if (Math.abs(e.ini - t) < 1e-6 && e.n > 1) partes.push(`${nom}: empieza la ejecución ${e.n} — ${regla(e)}`);
+      });
+      mira(s.rate, "<b>AtFixedRate</b>", e => {
+        const prev = s.rate[e.n - 2];
+        return Math.abs(e.ini - (e.n - 1) * P) < 1e-6 ? `le tocaba a los ${fmtS((e.n - 1) * P)}, contando desde el <u>inicio</u> de la ejecución 1.` : `le tocaba a los ${fmtS((e.n - 1) * P)}, pero la anterior acabó a los ${fmtS(prev.fin)}: empieza al acabar (nunca se solapan).`;
+      });
+      mira(s.delay, "<b>WithFixedDelay</b>", e => { const prev = s.delay[e.n - 2]; return `1 s de pausa desde el <u>final</u> de la anterior (${fmtS(prev.fin)} + 1 s).`; });
+      const fin = s.k >= s.evs.length || t >= HOR;
+      if (fin) {
+        const nr = s.rate.filter(e => e.ini < HOR).length, nd = s.delay.filter(e => e.ini < HOR).length;
+        partes.push(`<b>En ${HOR} s:</b> AtFixedRate inició ${nr} ejecuciones y WithFixedDelay ${nd}. Las periódicas no acaban solas: <code>plan.shutdownNow()</code>.`);
+      }
+      return { msg: `<b>t = ${fmtS(t)}</b> · ` + (partes.join(" ") || "Las ejecuciones siguen en curso."), fin, tipo: fin ? "exito" : "" };
+    },
+    pintar(s, escena) {
+      const pct = x => (Math.min(x, HOR) / HOR * 100).toFixed(2) + "%";
+      const fila = (lista, nom, cls) => {
+        const bars = lista.filter(e => e.ini <= s.t + 1e-6).map(e => {
+          const curso = e.fin > s.t + 1e-6, f = Math.min(e.fin, s.t);
+          return `<div class="barra${curso ? " curso" : ""}${cls}" style="left:${pct(e.ini)};width:${pct(Math.max(f - e.ini, 0.02))}" title="Ejecución ${e.n}">${e.n}</div>`;
+        }).join("");
+        return `<div class="fila"><span class="et">${nom}</span><div class="pista">${bars}<div class="ahora" style="left:${pct(s.t)}"></div></div></div>`;
+      };
+      const ticks = Array.from({ length: HOR }, (_, i) => `<span style="left:${pct(i)}">▼</span>`).join("");
+      const marcas = Array.from({ length: HOR + 1 }, (_, i) => `<span style="left:${pct(i)}">${i} s</span>`).join("");
+      escena.innerHTML = `<div class="gantt">
+        <h4><span><code>scheduleAtFixedRate(tarea, 0, 1, SECONDS)</code></span><span class="t">cuenta desde el INICIO</span></h4>
+        <div class="eje"><span style="text-align:right">horas previstas</span><div class="marcas" aria-hidden="true">${ticks}</div></div>
+        ${fila(s.rate, "AtFixedRate", "")}
+        <h4><span><code>scheduleWithFixedDelay(tarea, 0, 1, SECONDS)</code></span><span class="t">cuenta desde el FINAL</span></h4>
+        ${fila(s.delay, "WithFixedDelay", " b2")}
+        <div class="eje"><span></span><div class="marcas">${marcas}</div></div>
+      </div>
+      <p style="font-size:.84rem;color:var(--muted)">Los números de las barras son el número de ejecución. Rayado = en curso. ▼ = instantes 0, 1, 2… en los que AtFixedRate quiere empezar.</p>`;
+    }
+  });
+}
+
+const VIZS = { estados: vizEstados, carrera: vizCarrera, semaforo: vizSemaforo, prodcons: vizProdCons, monitor: vizMonitor, pool: vizPool, programadas: vizProgramadas };
+
+/* ============================================================
+   TARJETAS (pregunta delante, respuesta detrás)
+   ============================================================ */
+const TARJETAS = [
+  // 1
+  { ap: 1, f: "¿Qué comparten todos los hilos de un mismo proceso?", b: "La <b>memoria</b>: objetos y variables <code>static</code>. Por eso pueden pisarse los datos." },
+  { ap: 1, f: "¿Cuándo termina la JVM?", b: "Cuando acaban todos los hilos de <b>usuario</b> (no daemon), aunque <code>main</code> haya acabado antes." },
+  { ap: 1, f: "¿Qué pasa si llamas a <code>run()</code> en lugar de <code>start()</code>?", b: "NO se crea un hilo: el código se ejecuta en el hilo actual." },
+  { ap: 1, f: "¿Qué es el quantum?", b: "El trozo de tiempo que el SO da a cada hilo; al agotarlo salta a otro. Por eso el orden de ejecución es impredecible." },
+  // 2
+  { ap: 2, f: "¿Cuáles son las 5 formas de crear un hilo?", b: "1) <code>extends Thread</code> 2) <code>implements Runnable</code> 3) clase anónima 4) lambda 5) referencia a método." },
+  { ap: 2, f: "¿Qué ventaja tiene <code>implements Runnable</code>?", b: "Separa el <i>qué</i> (tarea) del <i>quién</i> (hilo): la misma tarea la pueden ejecutar varios hilos, y la clase puede heredar de otra." },
+  { ap: 2, f: "¿Qué pasa al llamar dos veces a <code>start()</code> sobre el mismo hilo?", b: "<code>IllegalThreadStateException</code>: un hilo solo se arranca una vez." },
+  { ap: 2, f: "En un bucle <code>for (int i…)</code>, ¿por qué la lambda no puede usar <code>i</code>? ¿Solución?", b: "Solo puede leer variables locales efectivamente final. Copia antes: <code>final int id = i + 1;</code>" },
+  // 3
+  { ap: 3, f: "¿Cuáles son los 6 estados de un hilo?", b: "<code>NEW</code>, <code>RUNNABLE</code>, <code>TIMED_WAITING</code>, <code>WAITING</code>, <code>BLOCKED</code>, <code>TERMINATED</code>." },
+  { ap: 3, f: "Un hilo parado en <code>semaforo.acquire()</code>, ¿en qué estado está?", b: "<code>WAITING</code>. <code>BLOCKED</code> solo aparece con <code>synchronized</code>." },
+  { ap: 3, f: "¿Qué métodos llevan a <code>TIMED_WAITING</code>?", b: "<code>sleep(ms)</code>, <code>join(ms)</code>, <code>tryAcquire(t, u)</code>." },
+  { ap: 3, f: "¿Qué significa <code>RUNNABLE</code>?", b: "Ejecutándose <b>o</b> listo esperando CPU: Java no los distingue." },
+  // 4
+  { ap: 4, f: "¿Qué hace <code>h.interrupt()</code>?", b: "Pone la <b>marca</b> de interrupción. No mata el hilo: es una petición." },
+  { ap: 4, f: "Si el hilo está en <code>sleep()</code> y lo interrumpen, ¿qué pasa?", b: "<code>sleep()</code> lanza <code>InterruptedException</code> y <b>borra la marca</b>. En el catch: sal del bucle o restaura la marca." },
+  { ap: 4, f: "Tras <code>h.join(1000)</code>, ¿cómo sabes si <code>h</code> sigue vivo?", b: "Con <code>h.isAlive()</code>: <code>join(ms)</code> no avisa." },
+  { ap: 4, f: "¿Para qué sirve <code>volatile</code> en <code>porcentaje</code>?", b: "Para que el valor que escribe un hilo sea visible para el que lo lee en bucle." },
+  // 5
+  { ap: 5, f: "¿Qué garantiza <code>setPriority(Thread.MAX_PRIORITY)</code>?", b: "Nada: es solo una <b>sugerencia</b> al SO. Nunca se usa para ordenar o sincronizar." },
+  { ap: 5, f: "¿Qué es un hilo daemon?", b: "Un hilo de acompañamiento: la JVM no lo espera. Al acabar los hilos de usuario, se corta en seco sin ejecutar su <code>finally</code>." },
+  { ap: 5, f: "¿Cuándo hay que llamar a <code>setDaemon(true)</code>?", b: "<b>Antes</b> de <code>start()</code>. Después lanza <code>IllegalThreadStateException</code>." },
+  // 6
+  { ap: 6, f: "¿Qué es una condición de carrera?", b: "Varios hilos modifican un dato compartido a la vez y el resultado depende de quién llegue antes." },
+  { ap: 6, f: "¿Por qué <code>vendidas++</code> no es seguro entre hilos?", b: "Son tres pasos (leer, sumar, escribir): si el quantum se pierde a mitad, se pierden incrementos." },
+  { ap: 6, f: "¿Qué es la sección crítica?", b: "El trozo de código que toca el recurso compartido. Solo debe estar dentro un hilo a la vez (exclusión mutua)." },
+  { ap: 6, f: "¿Cuál es el cerrojo de un método <code>synchronized</code>?", b: "<code>this</code>, el propio objeto." },
+  { ap: 6, f: "¿<code>volatile</code> hace atómico <code>x++</code>?", b: "No. Solo da visibilidad. Para <code>x++</code> compartido: <code>synchronized</code> o <code>Semaphore(1)</code>." },
+  // 7
+  { ap: 7, f: "Escribe el patrón de uso de un semáforo.", b: "<pre>semaforo.acquire();\ntry {\n    // sección crítica\n} finally {\n    semaforo.release();\n}</pre>" },
+  { ap: 7, f: "¿Para qué sirve un semáforo con 1, N y 0 permisos?", b: "1: mutex · N: limitar a N hilos simultáneos · 0: aviso (un hilo espera a que otros le avisen)." },
+  { ap: 7, f: "¿Qué hace <code>tryAcquire()</code> sin tiempo?", b: "No espera: devuelve <code>true</code> si consigue el permiso y <code>false</code> si no. Si es <code>false</code>, no hay <code>release()</code>." },
+  { ap: 7, f: "¿Qué diferencia hay entre un semáforo de aviso y <code>join()</code>?", b: "El semáforo avisa aunque el hilo siga trabajando después; <code>join()</code> espera a que <b>termine</b>." },
+  { ap: 7, f: "¿Qué hace <code>new Semaphore(n, true)</code>?", b: "Semáforo justo (<i>fair</i>): entran por orden de llegada, evita inanición." },
+  // 8
+  { ap: 8, f: "¿Qué tres semáforos usa el productor-consumidor y con qué valor empiezan?", b: "<code>huecos</code> = CAPACIDAD, <code>elementos</code>/<code>pedidos</code> = 0, <code>mutex</code> = 1." },
+  { ap: 8, f: "¿Qué es un interbloqueo?", b: "Cada hilo espera algo que tiene el otro y ninguno avanza." },
+  { ap: 8, f: "¿Cómo se provoca el interbloqueo en el productor-consumidor?", b: "Haciendo <code>mutex.acquire()</code> antes que <code>huecos.acquire()</code>: con el búfer lleno, el productor espera hueco con el mutex cogido." },
+  { ap: 8, f: "¿Cómo se detecta un interbloqueo desde main?", b: "<code>prod.join(3000)</code>; si <code>prod.isAlive() &amp;&amp; cons.isAlive()</code>, mostrar <code>getState()</code> (WAITING) y <code>System.exit(1)</code>." },
+  // 9
+  { ap: 9, f: "¿Qué es un monitor?", b: "Un objeto que protege sus datos: métodos <code>synchronized</code>, <code>wait()</code> para esperar una condición y <code>notifyAll()</code> para avisar." },
+  { ap: 9, f: "¿Por qué <code>wait()</code> va en un <code>while</code> y no en un <code>if</code>?", b: "Al despertar, otro hilo puede haberse adelantado; además existen los despertares espurios." },
+  { ap: 9, f: "Diferencia entre <code>wait()</code> y <code>sleep()</code>", b: "<code>wait()</code> suelta el cerrojo, despierta por aviso y solo va dentro de <code>synchronized</code>. <code>sleep()</code> no suelta el cerrojo, despierta por tiempo y va en cualquier sitio." },
+  { ap: 9, f: "¿Qué pasa si llamas a <code>wait()</code> fuera de <code>synchronized</code>?", b: "<code>IllegalMonitorStateException</code>." },
+  // 10
+  { ap: 10, f: "¿Por qué usar un pool de hilos?", b: "Crear un hilo es caro: el pool crea unos pocos y los reutiliza; las tareas esperan en una cola." },
+  { ap: 10, f: "¿Diferencia entre <code>shutdown()</code> y <code>shutdownNow()</code>?", b: "<code>shutdown()</code> cierra la entrada y deja terminar las tareas en curso y pendientes. <code>shutdownNow()</code> interrumpe las que están en marcha y descarta las pendientes." },
+  { ap: 10, f: "¿Qué pasa si olvidas <code>shutdown()</code>?", b: "El programa no termina: los hilos del pool siguen esperando tareas." },
+  { ap: 10, f: "¿Cuántos hilos para tareas de CPU?", b: "Tantos como núcleos: <code>Runtime.getRuntime().availableProcessors()</code>. Si esperan (ficheros, BD), algunos más." },
+  // 11
+  { ap: 11, f: "¿Qué tiene <code>Callable&lt;T&gt;</code> que no tiene <code>Runnable</code>?", b: "<code>T call() throws Exception</code>: devuelve un valor y puede lanzar excepciones comprobadas." },
+  { ap: 11, f: "¿Dónde está el mensaje útil si <code>f.get()</code> lanza <code>ExecutionException</code>?", b: "En <code>e.getCause()</code>: la excepción de <code>call()</code> va envuelta." },
+  { ap: 11, f: "¿Por qué no se hace <code>get()</code> justo después de cada <code>submit()</code>?", b: "Se pierde el paralelismo: se espera a cada tarea antes de enviar la siguiente. Primero se envían todas, después se recogen." },
+  { ap: 11, f: "¿La <code>TimeoutException</code> de <code>get(t, u)</code> detiene la tarea?", b: "No. Hay que llamar a <code>cancel(true)</code>." },
+  // 12
+  { ap: 12, f: "¿Diferencia entre <code>scheduleAtFixedRate</code> y <code>scheduleWithFixedDelay</code>?", b: "AtFixedRate cuenta el periodo desde el <b>inicio</b> de la anterior; WithFixedDelay cuenta la pausa desde el <b>final</b>." },
+  { ap: 12, f: "¿Por qué no se recomienda <code>Timer</code>?", b: "Tiene un solo hilo (una tarea lenta retrasa a todas) y si una <code>TimerTask</code> lanza una excepción, el Timer muere." },
+  { ap: 12, f: "¿Se puede pasar una lambda a <code>Timer.schedule</code>?", b: "No: <code>TimerTask</code> es una clase abstracta. Hay que usar clase anónima." },
+  { ap: 12, f: "¿Qué pasa si una tarea periódica de <code>ScheduledExecutorService</code> lanza una excepción no capturada?", b: "Deja de repetirse sin avisar. Pon <code>try-catch</code> dentro." },
+  // 13 · reglas de oro
+  { ap: 13, f: "Regla de oro 1: ¿cómo se lanza un hilo?", b: "Con <code>start()</code>, nunca con <code>run()</code>." },
+  { ap: 13, f: "Regla de oro 2: ¿cómo se espera a otro hilo?", b: "Con <code>join()</code>, nunca con <code>sleep()</code>." },
+  { ap: 13, f: "Regla de oro 3: ¿qué nunca se hace con <code>InterruptedException</code>?", b: "Un <code>catch</code> vacío. Sal o restaura la marca con <code>Thread.currentThread().interrupt()</code>." },
+  { ap: 13, f: "Regla de oro 4: ¿dónde van <code>acquire()</code> y <code>release()</code>?", b: "<code>acquire()</code> fuera del <code>try</code>; <code>release()</code> en el <code>finally</code>." },
+  { ap: 13, f: "Regla de oro 5: ¿en qué orden se cogen los semáforos?", b: "Primero el semáforo de condición, después el <code>mutex</code>. Nunca esperar con el mutex cogido." },
+  { ap: 13, f: "Regla de oro 6: ¿cómo se usa <code>wait()</code>?", b: "Siempre dentro de un <code>while</code> y dentro de <code>synchronized</code>; avisar con <code>notifyAll()</code>." },
+  { ap: 13, f: "Regla de oro 7: ¿qué hay que hacer siempre con pools y planificadores?", b: "Cerrarlos (<code>shutdown()</code> / <code>shutdownNow()</code>), o el programa no termina." },
+  { ap: 13, f: "Regla de oro 8: ¿se puede sincronizar con prioridades o con el orden de salida?", b: "Nunca." },
+  { ap: 13, f: "¿Qué herramienta uso para limitar a N hilos simultáneos?", b: "<code>Semaphore(N)</code>." },
+  { ap: 13, f: "¿Qué herramienta uso para tareas que devuelven resultado?", b: "<code>Callable&lt;T&gt;</code> + <code>submit()</code> + <code>Future.get()</code>." }
+].map((t, i) => ({ ...t, id: "c" + (i + 1) }));
+
+/* ============================================================
+   PREGUNTAS DEL TEST
+   tipo: concepto | salida | error | estado | ordenar
+   - ops + ok        → opción múltiple
+   - lineas + ok     → pulsar la línea errónea
+   - orden           → ordenar líneas (orden correcto)
+   ============================================================ */
+const TIPOS = { concepto: "Opción múltiple", salida: "¿Qué puede imprimir?", error: "Encuentra el error", estado: "¿En qué estado está?", ordenar: "Ordena las líneas" };
+const PREGUNTAS = [
+  // ---------- 1
+  { ap: 1, tipo: "concepto", q: "¿Qué comparten todos los hilos de un mismo proceso?",
+    ops: ["La memoria: objetos y variables static", "Nada: cada hilo tiene su propia copia de todos los objetos", "Solo las variables locales de los métodos", "Solo el nombre del hilo main"], ok: 0,
+    exp: "Todos los hilos de un proceso comparten la memoria (objetos, variables static); por eso pueden pisarse los datos." },
+  { ap: 1, tipo: "salida", q: "¿Qué imprime este programa?",
+    code: `public class Saludo {
+    public static void main(String[] args) {
+        Thread t = new Thread(() ->
+            System.out.println(Thread.currentThread().getName()), "Taquilla");
+        t.run();
+    }
+}`, ops: ["main", "Taquilla", "Thread-0", "Nada: lanza IllegalThreadStateException"], ok: 0,
+    exp: "run() no crea un hilo: el código se ejecuta en el hilo actual, que es main. Con start() imprimiría «Taquilla»." },
+  { ap: 1, tipo: "salida", q: "¿Qué puede imprimir este fragmento de main?",
+    code: `Thread h = new Thread(() -> System.out.println("B"), "h");
+h.start();
+System.out.println("A");`,
+    ops: ["Siempre A y después B", "Siempre B y después A", "A y B en cualquier orden", "Solo A, porque main termina antes que h"], ok: 2,
+    exp: "start() no ejecuta al momento: el orden lo decide el planificador y es impredecible. Y la JVM espera a h aunque main acabe antes." },
+  { ap: 1, tipo: "concepto", q: "main termina su última línea mientras el hilo h (no daemon) sigue trabajando. ¿Qué ocurre?",
+    ops: ["La JVM espera a que h termine", "La JVM termina y corta h en seco", "h se convierte en daemon", "Se lanza IllegalThreadStateException"], ok: 0,
+    exp: "La JVM termina cuando acaban todos los hilos de usuario (no daemon), aunque main haya acabado antes." },
+  // ---------- 2
+  { ap: 2, tipo: "concepto", q: "¿Qué ventaja tiene implementar Runnable frente a heredar de Thread?",
+    ops: ["Separa la tarea del hilo y permite heredar de otra clase", "El hilo arranca más rápido", "No hace falta llamar a start()", "Permite usar getName() directamente"], ok: 0,
+    exp: "Runnable separa el qué (tarea) del quién (hilo): la misma tarea la pueden ejecutar varios hilos y la clase puede heredar de otra. getName() directo es propio de extends Thread." },
+  { ap: 2, tipo: "error", q: "Pulsa la línea que provoca una excepción en tiempo de ejecución.",
+    lineas: [`Thread h = new Thread(() -> System.out.println("Factura"), "F1");`, `h.start();`, `System.out.println("Lanzada");`, `h.start();`], ok: 3,
+    exp: "Un hilo solo se arranca una vez: el segundo start() lanza IllegalThreadStateException." },
+  { ap: 2, tipo: "error", q: "Este código no compila. Pulsa la línea del error.",
+    lineas: [`for (int i = 0; i < 3; i++) {`, `    new Thread(() -> System.out.println("Taquilla " + i)).start();`, `}`], ok: 1,
+    exp: "La lambda solo puede usar variables locales efectivamente final, e i cambia en cada vuelta. Solución: final int id = i + 1; y usar id." },
+  { ap: 2, tipo: "concepto", q: "Dentro del run() de una clase que implements Runnable, ¿cómo obtienes el nombre del hilo?",
+    ops: ["Thread.currentThread().getName()", "getName()", "this.getName()", "Runnable.getName()"], ok: 0,
+    exp: "Una clase Runnable no hereda de Thread, así que no tiene getName(): se usa Thread.currentThread().getName()." },
+  // ---------- 3
+  { ap: 3, tipo: "estado", q: "¿Qué imprime la segunda línea?",
+    code: `Thread informe = new Thread(() -> System.out.println("Informe"), "Informe");
+System.out.println(informe.getState());`,
+    ops: ["NEW", "RUNNABLE", "WAITING", "TERMINATED"], ok: 0,
+    exp: "El hilo está creado pero no se ha llamado a start(): estado NEW." },
+  { ap: 3, tipo: "estado", q: "Un hilo ejecuta conexiones.acquire() y no quedan permisos. ¿En qué estado está mientras espera?",
+    ops: ["WAITING", "BLOCKED", "TIMED_WAITING", "RUNNABLE"], ok: 0,
+    exp: "acquire() espera sin límite → WAITING. BLOCKED solo aparece al esperar para entrar en un synchronized." },
+  { ap: 3, tipo: "estado", q: "El hilo h hace Thread.sleep(2000) dentro de synchronized (cerrojo). Mientras, el hilo g llega a synchronized (cerrojo). ¿En qué estado está g?",
+    ops: ["BLOCKED", "WAITING", "TIMED_WAITING", "RUNNABLE"], ok: 0,
+    exp: "sleep() no suelta el cerrojo: h está en TIMED_WAITING con el cerrojo y g espera para entrar en el synchronized → BLOCKED." },
+  { ap: 3, tipo: "estado", q: "¿Qué imprime la última línea?",
+    code: `Thread informe = new Thread(Ej12_EstadosHilo::generarInforme, "Informe");
+informe.start();
+informe.join();
+System.out.println(informe.getState());`,
+    ops: ["TERMINATED", "RUNNABLE", "WAITING", "NEW"], ok: 0,
+    exp: "join() espera a que el hilo termine, así que después su estado es TERMINATED." },
+  { ap: 3, tipo: "estado", q: "main ejecuta descarga.join(1000) mientras la descarga sigue en marcha. ¿En qué estado está main durante esa espera?",
+    ops: ["TIMED_WAITING", "WAITING", "BLOCKED", "TERMINATED"], ok: 0,
+    exp: "join(ms) es una espera con tiempo límite → TIMED_WAITING. join() sin tiempo sería WAITING." },
+  { ap: 3, tipo: "estado", q: "Un camarero llama a wait() dentro de recoger() porque el mostrador está vacío. ¿En qué estado queda?",
+    ops: ["WAITING", "BLOCKED", "TIMED_WAITING", "TERMINATED"], ok: 0,
+    exp: "wait() sin tiempo es una espera sin límite → WAITING, hasta que llegue un notify/notifyAll." },
+  // ---------- 4
+  { ap: 4, tipo: "error", q: "El hilo vigilante nunca para aunque main llame a vigilante.interrupt(). Pulsa la línea culpable.",
+    lineas: [`while (!Thread.currentThread().isInterrupted()) {`, `    procesarRegistro();`, `    try {`, `        Thread.sleep(300);`, `    } catch (InterruptedException e) { }`, `}`], ok: 4,
+    exp: "sleep() lanza InterruptedException y borra la marca; el catch vacío se traga la interrupción y el while nunca la ve. Hay que hacer return/break o Thread.currentThread().interrupt()." },
+  { ap: 4, tipo: "salida", q: "¿Qué puede imprimir este fragmento de main?",
+    code: `int[] total = new int[1];
+Thread t = new Thread(() -> total[0] = 100);
+t.start();
+System.out.println(total[0]);`,
+    ops: ["0 o 100: falta un join() antes de imprimir", "Siempre 100", "Siempre 0", "No compila"], ok: 0,
+    exp: "Sin join(), main puede imprimir antes de que el hilo escriba. La forma correcta de esperar es t.join() antes del println." },
+  { ap: 4, tipo: "concepto", q: "¿Qué hace h.interrupt() si h está trabajando (no está en sleep, join, wait ni acquire)?",
+    ops: ["Solo activa la marca; h debe consultarla con isInterrupted()", "Detiene h inmediatamente", "Lanza InterruptedException en h al momento", "Lanza InterruptedException en el hilo que llama"], ok: 0,
+    exp: "interrupt() es una petición: si el hilo está trabajando no salta nada, solo se activa la marca." },
+  { ap: 4, tipo: "concepto", q: "Tras descarga.join(1000), ¿cómo sabes si la descarga sigue en marcha?",
+    ops: ["Con descarga.isAlive()", "join(1000) devuelve false", "Con descarga.getPriority()", "join(1000) lanza TimeoutException"], ok: 0,
+    exp: "join(ms) no avisa de si el hilo sigue vivo: hay que comprobarlo con isAlive()." },
+  { ap: 4, tipo: "concepto", q: "Un hilo actualiza porcentaje y main lo lee en bucle para mostrar el progreso. ¿Cómo se declara la variable?",
+    ops: ["private static volatile int porcentaje;", "private static final int porcentaje;", "private static synchronized int porcentaje;", "private static daemon int porcentaje;"], ok: 0,
+    exp: "volatile hace visible a un hilo el valor que escribe otro. final no se puede modificar; synchronized y daemon no son modificadores de variable." },
+  // ---------- 5
+  { ap: 5, tipo: "error", q: "Este código lanza una excepción. Pulsa la línea.",
+    lineas: [`Thread autoguardado = new Thread(() -> {`, `    while (true) { dormir(300); System.out.println("Copia automática"); }`, `}, "Autoguardado");`, `autoguardado.start();`, `autoguardado.setDaemon(true);`], ok: 4,
+    exp: "setDaemon(true) después de start() lanza IllegalThreadStateException: siempre antes de start()." },
+  { ap: 5, tipo: "concepto", q: "¿Qué garantiza hilo.setPriority(Thread.MAX_PRIORITY)?",
+    ops: ["Nada: es solo una sugerencia al SO", "Que se ejecute antes que los demás", "Que tenga un núcleo solo para él", "Que no se le pueda interrumpir"], ok: 0,
+    exp: "La prioridad es una sugerencia; en Linux normalmente no se nota. Nunca se usa para ordenar o sincronizar." },
+  { ap: 5, tipo: "concepto", q: "Terminan todos los hilos de usuario mientras un hilo daemon está a mitad de su bloque finally. ¿Qué pasa?",
+    ops: ["El daemon se corta en seco sin acabar su finally", "La JVM espera a que acabe el finally", "El daemon pasa a ser hilo de usuario", "Se lanza InterruptedException en el daemon"], ok: 0,
+    exp: "La JVM no espera a los daemon: se cortan en seco sin ejecutar sus finally. Por eso no deben guardar datos importantes." },
+  { ap: 5, tipo: "concepto", q: "main crea un hilo y no cambia su prioridad. ¿Qué prioridad tiene?",
+    ops: ["5, la hereda de main", "1 (MIN_PRIORITY)", "10 (MAX_PRIORITY)", "0, hasta que se llama a start()"], ok: 0,
+    exp: "Un hilo hereda de quien lo crea la prioridad y si es daemon. main tiene prioridad 5." },
+  // ---------- 6
+  { ap: 6, tipo: "salida", q: "¿Qué puede imprimir este programa?",
+    code: `public class Taquillas {
+    private static int vendidas = 0;
+
+    public static void main(String[] args) throws InterruptedException {
+        Thread[] taquillas = new Thread[4];
+        for (int i = 0; i < 4; i++) {
+            taquillas[i] = new Thread(() -> {
+                for (int j = 0; j < 100_000; j++) vendidas++;
+            });
+            taquillas[i].start();
+        }
+        for (Thread t : taquillas) t.join();
+        System.out.println(vendidas);
+    }
+}`, ops: ["Un valor menor o igual que 400000, normalmente menor", "Siempre 400000", "Siempre 100000", "Un valor mayor que 400000"], ok: 0,
+    exp: "vendidas++ son tres pasos (leer, sumar, escribir) sin sincronizar: se pierden incrementos y suele salir menos (p. ej. ~187 000). Nunca más, porque cada escritura suma como mucho 1 a lo leído." },
+  { ap: 6, tipo: "error", q: "Se lanzan dos hilos con new Thread(new Taquilla()). Cada uno es un objeto Taquilla distinto. ¿Qué línea hace que la sincronización no proteja nada?",
+    lineas: [`class Taquilla implements Runnable {`, `    private static int vendidas = 0;`, `    private final Object cerrojo = new Object();`, `    @Override public void run() {`, `        for (int i = 0; i < 1000; i++) {`, `            synchronized (cerrojo) { vendidas++; }`, `        }`, `    }`, `}`], ok: 2,
+    exp: "Cada objeto Taquilla tiene su propio cerrojo: cerrojos distintos = no hay protección. Debe ser compartido: private static final Object cerrojo." },
+  { ap: 6, tipo: "concepto", q: "¿Qué garantiza volatile?",
+    ops: ["Que un hilo vea el último valor escrito por otro, pero no hace atómico x++", "Que x++ sea atómico", "Lo mismo que synchronized", "Que el SO no cambie de hilo a mitad de una instrucción"], ok: 0,
+    exp: "volatile da visibilidad, no exclusión mutua: sirve para banderas o progresos que escribe un hilo y lee otro." },
+  { ap: 6, tipo: "concepto", q: "En MiHilo, el while (contador.getNumero() < 1000) se comprobaba fuera del synchronized y el contador acababa en más de 1000. ¿Por qué?",
+    ops: ["Varios hilos pasan la condición y luego entran uno tras otro; hay que repetirla dentro", "Porque synchronized no funciona dentro de un while", "Porque getNumero() no es volatile", "Porque el cerrojo lo suelta otro hilo"], ok: 0,
+    exp: "La condición hay que comprobarla dentro del synchronized: if (contador.getNumero() < 1000) antes de incrementar." },
+  { ap: 6, tipo: "concepto", q: "¿Quién puede soltar el cerrojo de un bloque synchronized?",
+    ops: ["Solo el hilo que lo cogió, al salir del bloque (aunque sea por excepción)", "Cualquier hilo que llame a release()", "El hilo main", "Nadie: hay que llamar a interrupt()"], ok: 0,
+    exp: "El cerrojo de synchronized lo suelta solo quien lo cogió. En cambio, release() de un semáforo lo puede hacer cualquier hilo." },
+  // ---------- 7
+  { ap: 7, tipo: "ordenar", q: "Ordena las líneas del patrón correcto de uso de un semáforo.",
+    orden: ["conexiones.acquire();", "try {", "    usarConexion();", "} finally {", "    conexiones.release();", "}"],
+    exp: "acquire() FUERA del try y release() SIEMPRE en el finally." },
+  { ap: 7, tipo: "error", q: "Pulsa la línea que está mal colocada.",
+    lineas: [`try {`, `    conexiones.acquire();`, `    consultarBD();`, `} finally {`, `    conexiones.release();`, `}`], ok: 1,
+    exp: "acquire() dentro del try: si lo interrumpen, el finally devuelve un permiso que nunca cogió. Va fuera, antes del try." },
+  { ap: 7, tipo: "error", q: "Si no hay plaza en 1 s, este código crea un permiso «de mentira». Pulsa la línea del error.",
+    lineas: [`plazas.tryAcquire(1, TimeUnit.SECONDS);`, `try {`, `    aparcar();`, `} finally {`, `    plazas.release();`, `}`], ok: 0,
+    exp: "No se mira el boolean de tryAcquire: si devuelve false igualmente se hace release(). Correcto: if (plazas.tryAcquire(1, TimeUnit.SECONDS)) { try {…} finally { plazas.release(); } }" },
+  { ap: 7, tipo: "concepto", q: "Semaphore datosListos = new Semaphore(0); el informe hace datosListos.acquire(3). ¿Cuándo continúa?",
+    ops: ["Cuando los 3 departamentos hayan hecho release()", "Inmediatamente", "Cuando los 3 departamentos hayan terminado su run()", "Nunca: un semáforo con 0 permisos no se puede usar"], ok: 0,
+    exp: "Semáforo de aviso: cada release() suma un permiso y acquire(3) espera a tener 3. Avisa aunque los departamentos sigan trabajando después (a diferencia de join)." },
+  { ap: 7, tipo: "concepto", q: "¿Qué diferencia a un semáforo de synchronized?",
+    ops: ["Cualquier hilo puede hacer release()", "El semáforo no deja esperar a ningún hilo", "synchronized permite N hilos a la vez", "El semáforo solo funciona con hilos daemon"], ok: 0,
+    exp: "En synchronized el cerrojo lo suelta solo quien lo cogió; en un semáforo cualquier hilo puede hacer release()." },
+  { ap: 7, tipo: "concepto", q: "Parking con new Semaphore(2): hay dos coches dentro. Un tercer coche hace plazas.tryAcquire() (sin tiempo). ¿Qué pasa?",
+    ops: ["Devuelve false al momento y el coche no espera", "Espera hasta que salga un coche", "Lanza InterruptedException", "Devuelve true y entra un tercer coche"], ok: 0,
+    exp: "tryAcquire() no espera: true si consigue el permiso, false si no." },
+  { ap: 7, tipo: "salida", q: "¿Qué imprime (dentro de un main con throws InterruptedException)?",
+    code: `Semaphore s = new Semaphore(2);
+s.acquire();
+s.acquire();
+System.out.println(s.availablePermits());
+s.release();
+System.out.println(s.tryAcquire());
+System.out.println(s.availablePermits());`,
+    ops: ["0, true, 0", "0, false, 1", "2, true, 1", "1, true, 0"], ok: 0,
+    exp: "2 permisos − 2 = 0. release() deja 1; tryAcquire() lo consigue (true) y quedan 0." },
+  { ap: 7, tipo: "concepto", q: "¿Qué hace new Semaphore(3, true)?",
+    ops: ["3 permisos y entrada por orden de llegada, evitando la inanición", "3 permisos que solo puede devolver el hilo que los cogió", "Un semáforo que empieza bloqueado", "3 permisos que se devuelven solos al terminar el hilo"], ok: 0,
+    exp: "El segundo parámetro true lo hace justo (fair): entran por orden de llegada." },
+  // ---------- 8
+  { ap: 8, tipo: "concepto", q: "Búfer de 5 posiciones. ¿Con qué valores empiezan huecos, pedidos y mutex?",
+    ops: ["huecos = 5, pedidos = 0, mutex = 1", "huecos = 0, pedidos = 5, mutex = 1", "huecos = 5, pedidos = 5, mutex = 0", "huecos = 1, pedidos = 0, mutex = 5"], ok: 0,
+    exp: "huecos = CAPACIDAD (todo vacío), pedidos = 0 (nada que sacar), mutex = 1 (un hilo a la vez en el array)." },
+  { ap: 8, tipo: "error", q: "Este meter() puede producir un interbloqueo. ¿Qué línea espera una condición con el mutex cogido?",
+    lineas: [`void meter(String pedido) throws InterruptedException {`, `    mutex.acquire();`, `    huecos.acquire();`, `    try {`, `        buffer[posMeter] = pedido;`, `        posMeter = (posMeter + 1) % buffer.length;`, `    } finally {`, `        mutex.release();`, `    }`, `    pedidos.release();`, `}`], ok: 2,
+    exp: "Con el búfer lleno, el productor espera en huecos.acquire() con el mutex cogido y el consumidor no puede entrar a crear hueco. Primero huecos, después mutex." },
+  { ap: 8, tipo: "estado", q: "Se produce el interbloqueo del productor-consumidor. ¿Qué devuelve getState() del productor y del consumidor?",
+    ops: ["WAITING los dos", "BLOCKED los dos", "Productor BLOCKED y consumidor WAITING", "TIMED_WAITING los dos"], ok: 0,
+    exp: "Los dos están parados en acquire() de un semáforo → WAITING. BLOCKED solo aparece con synchronized." },
+  { ap: 8, tipo: "concepto", q: "2 productores meten 5 pedidos cada uno y 3 consumidores sacan 4 cada uno. ¿Qué ocurre?",
+    ops: ["Algún consumidor espera para siempre en pedidos.acquire()", "Funciona bien", "Un productor espera para siempre en huecos.acquire()", "Se lanza IllegalStateException"], ok: 0,
+    exp: "Se producen 10 y se intentan consumir 12: lo producido debe coincidir con lo consumido." },
+  { ap: 8, tipo: "ordenar", q: "Ordena las líneas de sacar() siguiendo las reglas.",
+    orden: ["pedidos.acquire();", "mutex.acquire();", "try {", "    p = buffer[posSacar];", "    posSacar = (posSacar + 1) % buffer.length;", "} finally {", "    mutex.release();", "}", "huecos.release();"],
+    exp: "Primero el semáforo de condición (pedidos), después el mutex; sección crítica en try; mutex.release() en finally; y al final el aviso huecos.release()." },
+  { ap: 8, tipo: "concepto", q: "¿Qué puede pasar si se quita el mutex del productor-consumidor?",
+    ops: ["Dos productores escriben en la misma posición y se pierde un elemento", "Nada, huecos ya protege el array", "Interbloqueo seguro", "El consumidor saca elementos que no existen siempre"], ok: 0,
+    exp: "huecos y pedidos controlan cuántos, pero no impiden que dos hilos toquen el array a la vez: para eso está el mutex." },
+  // ---------- 9
+  { ap: 9, tipo: "error", q: "Pulsa la línea que viola una regla de los monitores.",
+    lineas: [`public synchronized String recoger() throws InterruptedException {`, `    if (cantidad == 0) wait();`, `    String cafe = cafes[posRecoger];`, `    cafes[posRecoger] = null;`, `    posRecoger = (posRecoger + 1) % cafes.length;`, `    cantidad--;`, `    notifyAll();`, `    return cafe;`, `}`], ok: 1,
+    exp: "wait() siempre dentro de un while: al despertar otro hilo puede haberse adelantado, y existen los despertares espurios." },
+  { ap: 9, tipo: "concepto", q: "Dentro de un synchronized, ¿qué diferencia clave hay entre wait() y sleep()?",
+    ops: ["wait() suelta el cerrojo mientras espera; sleep() no", "sleep() suelta el cerrojo; wait() no", "Los dos sueltan el cerrojo", "Ninguno suelta el cerrojo"], ok: 0,
+    exp: "wait() suelta el cerrojo y despierta por un aviso; sleep() no lo suelta y despierta por tiempo." },
+  { ap: 9, tipo: "concepto", q: "¿Qué ocurre al llamar a wait() fuera de un synchronized?",
+    ops: ["IllegalMonitorStateException", "El hilo espera para siempre", "Funciona igual que sleep()", "InterruptedException"], ok: 0,
+    exp: "wait()/notifyAll() deben llamarse dentro de synchronized y sobre el mismo objeto del cerrojo." },
+  { ap: 9, tipo: "concepto", q: "¿Por qué se prefiere notifyAll() a notify()?",
+    ops: ["notify() despierta a uno cualquiera, que puede ser del mismo lado, y nadie avanza", "notify() suelta el cerrojo y notifyAll() no", "notifyAll() es más rápido", "notify() solo funciona fuera de synchronized"], ok: 0,
+    exp: "Si notify() despierta, por ejemplo, a otro consumidor, este vuelve a esperar y el barista sigue dormido." },
+  { ap: 9, tipo: "concepto", q: "¿Qué le falta a este método?",
+    code: `public synchronized void dejar(String cafe) throws InterruptedException {
+    while (cantidad == cafes.length) wait();
+    cafes[posDejar] = cafe;
+    posDejar = (posDejar + 1) % cafes.length;
+    cantidad++;
+}`, ops: ["Un notifyAll() después de cantidad++", "Cambiar el while por un if", "Quitar synchronized", "Un Thread.sleep() antes de wait()"], ok: 0,
+    exp: "Olvidar el notifyAll() deja al camarero que espera en recoger() esperando para siempre." },
+  // ---------- 10
+  { ap: 10, tipo: "concepto", q: "Este programa imprime «Facturas enviadas», pero nunca termina. ¿Por qué?",
+    code: `public static void main(String[] args) {
+    ExecutorService pool = Executors.newFixedThreadPool(4);
+    for (int i = 1; i <= 12; i++) {
+        final int num = i;
+        pool.execute(() -> generarFactura(num));
+    }
+    System.out.println("Facturas enviadas");
+}`, ops: ["Falta pool.shutdown(): los hilos del pool siguen esperando tareas", "Falta llamar a start() en cada tarea", "num debería ser volatile", "execute() bloquea main"], ok: 0,
+    exp: "Sin shutdown() el programa no termina. Regla de oro 7: cerrar siempre los pools." },
+  { ap: 10, tipo: "salida", q: "¿Qué nombres de hilo pueden aparecer?",
+    code: `ExecutorService pool = Executors.newFixedThreadPool(2);
+for (int i = 0; i < 4; i++) {
+    pool.execute(() -> System.out.println(Thread.currentThread().getName()));
+}
+pool.shutdown();`, ops: ["Solo pool-1-thread-1 y pool-1-thread-2, repetidos y en cualquier orden", "pool-1-thread-1 a pool-1-thread-4", "Thread-0 a Thread-3", "main cuatro veces"], ok: 0,
+    exp: "El pool tiene 2 hilos que se reutilizan para las 4 tareas." },
+  { ap: 10, tipo: "concepto", q: "12 facturas de 0,5 s cada una con newFixedThreadPool(4). ¿Cuánto tarda aproximadamente?",
+    ops: ["1,5 s", "6 s", "0,5 s", "3 s"], ok: 0,
+    exp: "12 tareas / 4 hilos = 3 rondas de 0,5 s ≈ 1,5 s. Secuencial serían 6 s y con 12 hilos 0,5 s." },
+  { ap: 10, tipo: "concepto", q: "¿Qué pasa si se llama a pool.execute() después de pool.shutdown()?",
+    ops: ["RejectedExecutionException", "La tarea se ejecuta igualmente", "El pool se vuelve a abrir", "La tarea espera en la cola para siempre"], ok: 0,
+    exp: "shutdown() cierra la entrada: execute() tras shutdown() lanza RejectedExecutionException." },
+  { ap: 10, tipo: "concepto", q: "¿Qué hace shutdownNow()?",
+    ops: ["Interrumpe las tareas en marcha y descarta las pendientes", "Espera a que acaben todas las tareas", "Cierra la entrada pero deja acabar las pendientes", "Solo devuelve true si el pool está vacío"], ok: 0,
+    exp: "shutdown() deja terminar las tareas en curso y pendientes; shutdownNow() interrumpe y descarta." },
+  { ap: 10, tipo: "ordenar", q: "Ordena las líneas para generar todas las facturas con un pool y esperar a que acaben.",
+    orden: ["ExecutorService pool = Executors.newFixedThreadPool(4);", "for (Factura f : facturas) {", "    pool.execute(() -> generar(f));", "}", "pool.shutdown();", "pool.awaitTermination(1, TimeUnit.MINUTES);"],
+    exp: "Crear el pool, encolar las tareas, cerrar la entrada con shutdown() y esperar con awaitTermination()." },
+  { ap: 10, tipo: "concepto", q: "Las tareas son cálculos de CPU. ¿Cuántos hilos conviene darle al pool?",
+    ops: ["Tantos como núcleos: Runtime.getRuntime().availableProcessors()", "Uno por tarea", "Siempre 100", "Siempre 1"], ok: 0,
+    exp: "Tareas de CPU: tantos hilos como núcleos. Si esperan (ficheros, BD), algunos más." },
+  // ---------- 11
+  { ap: 11, tipo: "salida", q: "Con la clase CalculoVentas de la chuleta (lanza IllegalStateException(\"BD caída\") para Valencia), ¿qué imprime?",
+    code: `Future<Integer> f = pool.submit(new CalculoVentas("Valencia"));
+try {
+    System.out.println("Total: " + f.get());
+} catch (ExecutionException e) {
+    System.out.println("ERROR: " + e.getCause().getMessage());
+}`, ops: ["ERROR: BD caída", "Total: 60000", "Total: null", "Nada: la excepción termina el programa en submit()"], ok: 0,
+    exp: "La excepción de call() se guarda en el Future y salta en get(), envuelta en ExecutionException; getCause() da la causa real." },
+  { ap: 11, tipo: "error", q: "Este código funciona pero pierde el paralelismo. Pulsa la línea culpable.",
+    lineas: [`List<Integer> ventas = new ArrayList<>();`, `for (String t : tiendas) {`, `    Future<Integer> f = pool.submit(new CalculoVentas(t));`, `    ventas.add(f.get());`, `}`], ok: 3,
+    exp: "get() justo después de cada submit() espera a cada tarea antes de enviar la siguiente. Primero se envían todas y después se recogen." },
+  { ap: 11, tipo: "concepto", q: "¿Qué tiene Callable<T> que no tiene Runnable?",
+    ops: ["call() devuelve un valor y puede lanzar excepciones comprobadas", "Se puede pasar a new Thread(...)", "Se ejecuta sin pool", "No necesita submit()"], ok: 0,
+    exp: "Runnable: void run(), sin excepciones comprobadas. Callable<T>: T call() throws Exception." },
+  { ap: 11, tipo: "concepto", q: "lenta.get(300, TimeUnit.MILLISECONDS) lanza TimeoutException. ¿Qué pasa con la tarea?",
+    ops: ["Sigue en marcha; para intentar pararla hay que llamar a cancel(true)", "Se cancela automáticamente", "Lanza ExecutionException", "Pasa a estado TERMINATED"], ok: 0,
+    exp: "El timeout NO detiene la tarea: cancel(true) intenta cancelarla interrumpiendo su hilo." },
+  { ap: 11, tipo: "concepto", q: "Pool de 4 hilos y 4 Callable que tardan 800, 800, 800 y 1200 ms. Se envían todas y luego se recogen. ¿Tiempo total aproximado?",
+    ops: ["1,2 s (la tarea más lenta)", "3,6 s (la suma)", "0,8 s", "4,8 s"], ok: 0,
+    exp: "Tiempo total = el de la tarea más lenta, no la suma." },
+  { ap: 11, tipo: "concepto", q: "¿Qué método de Future dice si la tarea ha terminado sin esperar?",
+    ops: ["isDone()", "get()", "isAlive()", "join()"], ok: 0,
+    exp: "isDone() no espera. get() espera; isAlive() y join() son de Thread." },
+  // ---------- 12
+  { ap: 12, tipo: "concepto", q: "Una tarea tarda 0,3 s y se programa con scheduleWithFixedDelay(tarea, 0, 1, TimeUnit.SECONDS). ¿Cuándo empiezan las tres primeras ejecuciones?",
+    ops: ["0 s; 1,3 s; 2,6 s", "0 s; 1 s; 2 s", "0 s; 0,7 s; 1,4 s", "1 s; 2 s; 3 s"], ok: 0,
+    exp: "WithFixedDelay cuenta la pausa desde el final: 0 → acaba 0,3 → +1 = 1,3 → acaba 1,6 → +1 = 2,6." },
+  { ap: 12, tipo: "concepto", q: "La misma tarea de 0,3 s con scheduleAtFixedRate(tarea, 0, 1, TimeUnit.SECONDS). ¿Cuándo empiezan las tres primeras?",
+    ops: ["0 s; 1 s; 2 s", "0 s; 1,3 s; 2,6 s", "0 s; 0,3 s; 0,6 s", "1 s; 2,3 s; 3,6 s"], ok: 0,
+    exp: "AtFixedRate cuenta el periodo desde el inicio de la anterior." },
+  { ap: 12, tipo: "concepto", q: "Con scheduleAtFixedRate(tarea, 0, 1, SECONDS), cada ejecución tarda 1,5 s. ¿Qué pasa?",
+    ops: ["La siguiente empieza al acabar la anterior: nunca se solapan", "Se ejecutan dos a la vez", "Se lanza una excepción", "Se salta una de cada dos y la tarea deja de repetirse"], ok: 0,
+    exp: "Si una ejecución tarda más que el periodo, la siguiente empieza al acabar la anterior." },
+  { ap: 12, tipo: "error", q: "Este código no compila. Pulsa la línea.",
+    lineas: [`Timer temporizador = new Timer("Temporizador");`, `temporizador.schedule(() -> System.out.println("Fichaje"), 0, 500);`, `// ...`, `temporizador.cancel();`], ok: 1,
+    exp: "TimerTask es una clase abstracta: no admite lambda. Hay que usar new TimerTask() { @Override public void run() {…} }." },
+  { ap: 12, tipo: "concepto", q: "¿Por qué se prefiere ScheduledExecutorService a Timer?",
+    ops: ["Timer usa un solo hilo y muere si una TimerTask lanza una excepción", "Timer no permite tareas periódicas", "Timer trabaja en segundos y no en milisegundos", "ScheduledExecutorService no necesita cerrarse"], ok: 0,
+    exp: "Con Timer, una tarea lenta retrasa a todas y una excepción lo mata. Y ojo: los dos hay que cerrarlos." },
+  { ap: 12, tipo: "concepto", q: "Una tarea de scheduleAtFixedRate lanza una excepción no capturada en su 3.ª ejecución. ¿Qué pasa?",
+    ops: ["Deja de repetirse sin avisar", "Se reintenta inmediatamente", "El programa muestra la traza y termina", "Las demás tareas del planificador se cancelan"], ok: 0,
+    exp: "Esa tarea periódica deja de repetirse sin avisar: pon try-catch dentro de la tarea." },
+  // ---------- 13
+  { ap: 13, tipo: "concepto", q: "Como máximo 3 hilos pueden usar la impresora a la vez. ¿Qué herramienta usas?",
+    ops: ["Semaphore(3)", "synchronized", "volatile", "join()"], ok: 0,
+    exp: "Limitar a N hilos simultáneos: Semaphore(N)." },
+  { ap: 13, tipo: "concepto", q: "El hilo del informe debe esperar a que 3 departamentos le avisen, aunque ellos sigan trabajando después. ¿Qué usas?",
+    ops: ["Semaphore(0) + release() en cada departamento + acquire(3) en el informe", "join() sobre cada departamento", "setPriority() alta para los departamentos", "Thread.sleep() suficiente en el informe"], ok: 0,
+    exp: "join() espera a que terminen; el semáforo de aviso avisa aunque sigan trabajando." },
+  { ap: 13, tipo: "concepto", q: "¿Cuál de estas NO es una regla de oro?",
+    ops: ["Usar prioridades para que un hilo vaya antes que otro", "start(), nunca run(), para lanzar un hilo", "acquire() fuera del try, release() en el finally", "wait() siempre dentro de un while"], ok: 0,
+    exp: "Regla 8: nunca confiar en prioridades ni en el orden de salida para sincronizar." },
+  { ap: 13, tipo: "concepto", q: "Quieres una copia automática de fondo que no impida que el programa termine. ¿Qué haces?",
+    ops: ["setDaemon(true) antes de start()", "setDaemon(true) después de start()", "setPriority(Thread.MIN_PRIORITY)", "Llamar a run() en vez de start()"], ok: 0,
+    exp: "Tarea de fondo que no impida cerrar: setDaemon(true) antes de start()." }
+].map((p, i) => ({ ...p, id: "q" + (i + 1) }));
+
+/* ============================================================
+   NAVEGACIÓN Y ESTUDIO
+   ============================================================ */
+let apActual = 1;
+const vizIniciadas = new Set();
+function construirIndice() {
+  const ol = $("#lista-indice"), vistos = Almacen.datos().vistos;
+  ol.innerHTML = "";
+  $$(".apartado").forEach(sec => {
+    const n = +sec.dataset.ap; TITULOS[n] = sec.dataset.titulo;
+    const li = el("li");
+    li.innerHTML = `<a href="#estudio/${n}" data-ap="${n}"><span class="n">${n}</span><span>${esc(sec.dataset.titulo)}</span>${vistos.includes(n) ? '<span class="visto" title="Visitado">✓<span class="vh"> visitado</span></span>' : ""}</a>`;
+    ol.appendChild(li);
+  });
+}
+function piesApartados() {
+  $$(".apartado").forEach(sec => {
+    const n = +sec.dataset.ap;
+    const pie = el("div", { class: "pie-apartado" });
+    pie.innerHTML = `<div class="grupo">${n > 1 ? `<a class="btn" href="#estudio/${n - 1}">← ${n - 1}. ${esc(TITULOS[n - 1])}</a>` : ""}</div>
+      <div class="grupo"><a class="btn" href="#tarjetas/${n}">🗂 Tarjetas de este apartado</a><a class="btn" href="#test/${n}">✅ Test de este apartado</a></div>
+      <div class="grupo">${n < 13 ? `<a class="btn prim" href="#estudio/${n + 1}">${n + 1}. ${esc(TITULOS[n + 1])} →</a>` : ""}</div>`;
+    sec.appendChild(pie);
+  });
+}
+function mostrarApartado(n, enfocar) {
+  n = Math.min(13, Math.max(1, n || 1)); apActual = n;
+  $$(".apartado").forEach(sec => {
+    const on = +sec.dataset.ap === n; sec.hidden = !on;
+    if (!on) $$(".viz", sec).forEach(v => v._pausar && v._pausar());
+  });
+  const sec = $("#ap-" + n);
+  $$(".viz", sec).forEach(v => { if (!vizIniciadas.has(v)) { vizIniciadas.add(v); VIZS[v.dataset.viz](v); } });
+  const d = Almacen.datos(); if (!d.vistos.includes(n)) { d.vistos.push(n); Almacen.guardar(d); }
+  construirIndice();
+  $$("#lista-indice a").forEach(a => a.setAttribute("aria-current", String(+a.dataset.ap === n)));
+  $("#indice").classList.remove("abierto"); $("#btn-indice").setAttribute("aria-expanded", "false");
+  if (enfocar) { window.scrollTo(0, 0); const h = $("h2", sec); h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+}
+function mostrarModo(m) {
+  ["estudio", "tarjetas", "test", "progreso"].forEach(x => {
+    $("#modo-" + x).hidden = x !== m;
+    const a = $(`nav.modos a[data-modo="${x}"]`); if (x === m) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  if (m !== "estudio") $$(".viz").forEach(v => v._pausar && v._pausar());
+}
+let ultimaRuta = "";
+function enrutar() {
+  const h = (location.hash || "#estudio/1").slice(1);
+  const [modo, arg] = h.split("/");
+  const cambioModo = ultimaRuta.split("/")[0] !== modo;
+  ultimaRuta = h;
+  if (modo === "tarjetas") { mostrarModo("tarjetas"); iniciarTarjetas(arg || "todas"); }
+  else if (modo === "test") { mostrarModo("test"); if (arg) iniciarTest({ ambito: +arg, aleatorio: true }); else if (cambioModo && !testEnCurso()) pantallaInicioTest(); }
+  else if (modo === "progreso") { mostrarModo("progreso"); pintarProgreso(); }
+  else { mostrarModo("estudio"); mostrarApartado(+arg || 1, !cambioModo || !!arg); }
+  if (cambioModo && modo !== "estudio") { window.scrollTo(0, 0); }
+}
+
+/* ============================================================
+   TARJETAS
+   ============================================================ */
+let mazo = [], tarjActual = null, filtroTarj = "todas";
+function estadoTarjeta(id) { return Almacen.datos().tarjetas[id] || "nueva"; }
+function iniciarTarjetas(filtro) {
+  const sel = $("#tarj-filtro");
+  if (!sel.options.length) {
+    sel.innerHTML = `<option value="todas">Todos los apartados</option>` + Object.keys(TITULOS).map(n => `<option value="${n}">${n}. ${esc(TITULOS[n])}</option>`).join("");
+    sel.addEventListener("change", () => { location.hash = sel.value === "todas" ? "#tarjetas" : "#tarjetas/" + sel.value; });
+    $("#tarj-barajar").addEventListener("click", () => nuevaRonda());
+  }
+  if (filtro !== undefined) filtroTarj = String(filtro);
+  sel.value = filtroTarj;
+  nuevaRonda();
+}
+function tarjetasFiltradas() { return TARJETAS.filter(t => filtroTarj === "todas" || String(t.ap) === filtroTarj); }
+function nuevaRonda() {
+  const prio = { repasar: 0, nueva: 1, sabe: 2 };
+  mazo = barajar(tarjetasFiltradas()).sort((a, b) => prio[estadoTarjeta(a.id)] - prio[estadoTarjeta(b.id)]);
+  siguienteTarjeta();
+}
+function contadoresTarj() {
+  const ts = tarjetasFiltradas(), c = { sabe: 0, repasar: 0, nueva: 0 };
+  ts.forEach(t => c[estadoTarjeta(t.id)]++);
+  $("#tarj-contadores").innerHTML = `<span>✓ Sabidas: <b>${c.sabe}</b> / ${ts.length}</span><span>↻ Para repasar: <b>${c.repasar}</b></span><span>○ Sin ver: <b>${c.nueva}</b></span><span>Quedan en esta ronda: <b>${mazo.length + (tarjActual ? 1 : 0)}</b></span>`;
+  $("#tarj-barra").style.width = (ts.length ? c.sabe / ts.length * 100 : 0) + "%";
+}
+function siguienteTarjeta() {
+  const zona = $("#tarj-zona");
+  tarjActual = mazo.shift() || null;
+  contadoresTarj();
+  if (!tarjActual) {
+    zona.innerHTML = `<div class="feedback ok" role="status"><div class="tit">✓ ¡Ronda terminada!</div><p>Has pasado por todas las tarjetas de esta selección. Las marcadas para repasar saldrán primero en la siguiente ronda.</p><button class="btn prim" type="button" id="tarj-otra">🔀 Otra ronda</button></div>`;
+    $("#tarj-otra").addEventListener("click", nuevaRonda); $("#tarj-otra").focus();
+    return;
+  }
+  const t = tarjActual, est = estadoTarjeta(t.id);
+  const etq = { sabe: '<span class="etq-estado etq-sabe">✓ La sabías</span>', repasar: '<span class="etq-estado etq-repasar">↻ Para repasar</span>', nueva: '<span class="etq-estado etq-nueva">○ Nueva</span>' }[est];
+  zona.innerHTML = `
+  <div class="tarjeta" id="tarjeta">
+    <div class="tarjeta-in">
+      <div class="cara delante" id="cara-delante"><div class="tipo"><span>Pregunta · ${t.ap}. ${esc(TITULOS[t.ap])}</span>${etq}</div><div class="txt">${t.f}</div></div>
+      <div class="cara detras" id="cara-detras" aria-hidden="true"><div class="tipo"><span>Respuesta</span><a href="#estudio/${t.ap}" tabindex="-1" id="tarj-link">Ver apartado ${t.ap} →</a></div><div class="txt">${t.b}</div></div>
+    </div>
+  </div>
+  <div class="fila-ctrl">
+    <button class="btn prim" type="button" id="tarj-girar" aria-controls="tarjeta">↻ Girar (ver respuesta)</button>
+    <button class="btn ok" type="button" id="tarj-sabe" disabled>✓ Lo sé</button>
+    <button class="btn bad" type="button" id="tarj-repasar" disabled>↻ Repasar</button>
+  </div>
+  <p style="font-size:.84rem;color:var(--muted)">Atajos: <kbd>Espacio</kbd> girar · <kbd>S</kbd> lo sé · <kbd>R</kbd> repasar</p>
+  <div class="vh" aria-live="polite" id="tarj-voz"></div>`;
+  const girar = () => {
+    const tj = $("#tarjeta"), g = !tj.classList.contains("girada");
+    tj.classList.toggle("girada", g);
+    $("#cara-delante").setAttribute("aria-hidden", String(g)); $("#cara-detras").setAttribute("aria-hidden", String(!g));
+    $("#tarj-link").tabIndex = g ? 0 : -1;
+    $("#tarj-girar").textContent = g ? "↻ Ver pregunta" : "↻ Girar (ver respuesta)";
+    $("#tarj-sabe").disabled = $("#tarj-repasar").disabled = false;
+    if (g) $("#tarj-voz").textContent = "Respuesta: " + $("#cara-detras .txt").textContent;
+  };
+  $("#tarj-girar").addEventListener("click", girar);
+  $("#tarjeta").addEventListener("click", e => { if (!e.target.closest("a")) girar(); });
+  $("#tarj-sabe").addEventListener("click", () => marcarTarjeta("sabe"));
+  $("#tarj-repasar").addEventListener("click", () => marcarTarjeta("repasar"));
+  $("#tarj-girar").focus({ preventScroll: true });
+}
+function marcarTarjeta(e) {
+  if (!tarjActual) return;
+  const d = Almacen.datos(); d.tarjetas[tarjActual.id] = e; Almacen.guardar(d);
+  if (e === "repasar") mazo.splice(Math.min(2, mazo.length), 0, tarjActual);
+  tarjActual = null;
+  siguienteTarjeta();
+}
+document.addEventListener("keydown", e => {
+  if ($("#modo-tarjetas").hidden || !tarjActual || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === " " && e.target.tagName !== "BUTTON" && e.target.tagName !== "A") { e.preventDefault(); $("#tarj-girar").click(); }
+  else if (k === "s" && !$("#tarj-sabe").disabled) marcarTarjeta("sabe");
+  else if (k === "r" && !$("#tarj-repasar").disabled) marcarTarjeta("repasar");
+});
+
+/* ============================================================
+   TEST
+   ============================================================ */
+let T = null; // test en curso
+const testEnCurso = () => T && !T.terminado;
+function pantallaInicioTest() {
+  T = null;
+  const p = $("#test-panel");
+  const cuenta = n => PREGUNTAS.filter(q => q.ap === n).length;
+  const d = Almacen.datos();
+  const fallos = PREGUNTAS.filter(q => d.preguntas[q.id] === false).length;
+  p.innerHTML = `<h2 id="tt-test">✅ Test de autoevaluación</h2>
+  <p>${PREGUNTAS.length} preguntas de cinco tipos: opción múltiple, «¿qué puede imprimir?», «encuentra el error», «¿en qué estado está?» y ordenar líneas. Cada respuesta se corrige al momento.</p>
+  <form id="form-test">
+    <div class="fila-ctrl"><label for="t-ambito"><b>Qué preguntas:</b></label>
+      <select id="t-ambito"><option value="0">Test completo (${PREGUNTAS.length})</option>
+      ${fallos ? `<option value="fallos">Solo las que fallé la última vez (${fallos})</option>` : ""}
+      ${Object.keys(TITULOS).map(n => `<option value="${n}">${n}. ${esc(TITULOS[n])} (${cuenta(+n)})</option>`).join("")}</select></div>
+    <div class="fila-ctrl"><label><input type="checkbox" id="t-aleatorio" checked> Orden aleatorio de las preguntas</label></div>
+    <div class="fila-ctrl"><button class="btn prim" type="submit">Empezar test →</button></div>
+  </form>`;
+  $("#form-test").addEventListener("submit", e => {
+    e.preventDefault();
+    const v = $("#t-ambito").value;
+    iniciarTest({ ambito: v === "fallos" ? "fallos" : +v, aleatorio: $("#t-aleatorio").checked });
+  });
+}
+function iniciarTest({ ambito, aleatorio, lista }) {
+  const d = Almacen.datos();
+  let qs = lista || (ambito === "fallos" ? PREGUNTAS.filter(q => d.preguntas[q.id] === false) : PREGUNTAS.filter(q => !ambito || q.ap === ambito));
+  if (aleatorio) qs = barajar(qs);
+  T = {
+    ambito, i: 0, terminado: false,
+    nombre: lista ? "Repaso de fallos" : ambito === "fallos" ? "Solo fallos" : ambito ? `Apartado ${ambito}` : "Test completo",
+    preguntas: qs.map(q => {
+      const x = { q, resp: null, correcta: null };
+      if (q.ops) x.perm = barajar(q.ops.map((_, k) => k));
+      if (q.orden) { let p; do { p = barajar(q.orden.map((_, k) => k)); } while (p.every((v, k) => v === k)); x.actual = p; }
+      return x;
+    })
+  };
+  pintarPregunta();
+}
+function pintarPregunta() {
+  const p = $("#test-panel"), x = T.preguntas[T.i], q = x.q;
+  const meta = `<div class="preg-meta"><span>Pregunta <b>${T.i + 1}</b> de ${T.preguntas.length}</span><span class="tag">${TIPOS[q.tipo]}</span><span class="tag">Apartado ${q.ap}: ${esc(TITULOS[q.ap])}</span><span style="margin-left:auto">${T.nombre}</span></div>
+  <div class="barra-prog" aria-hidden="true" style="margin-top:6px"><i style="width:${T.i / T.preguntas.length * 100}%;background:var(--accent)"></i></div>`;
+  let cuerpo = "";
+  if (q.code) cuerpo += `<div class="codigo"><pre tabindex="0" aria-label="Código Java"><code>${resaltar(q.code)}</code></pre></div>`;
+  if (q.ops) {
+    cuerpo += `<ul class="opciones" role="list">` + x.perm.map((k, j) => `<li><button class="opcion" type="button" data-k="${k}"><span class="letra">${"ABCD"[j]})</span><span>${esc(q.ops[k])}</span><span class="marca"></span></button></li>`).join("") + `</ul>`;
+  } else if (q.lineas) {
+    cuerpo += `<div class="lineas" role="group" aria-label="Líneas de código: pulsa la errónea">` + q.lineas.map((l, k) => `<button type="button" data-k="${k}" aria-label="Línea ${k + 1}: ${esc(l.trim())}"><span class="nl" aria-hidden="true">${k + 1}</span><span>${resaltar(l)}</span><span class="marca"></span></button>`).join("") + `</div>`;
+  } else if (q.orden) {
+    cuerpo += `<p style="font-size:.9rem;color:var(--muted)">Usa los botones ↑ y ↓ para mover cada línea. Cuando esté listo, pulsa «Comprobar orden».</p><ol class="ordenar" id="lista-orden"></ol>
+    <button class="btn prim" type="button" id="b-comprobar">Comprobar orden</button>`;
+  }
+  p.innerHTML = `<h2 id="tt-test" class="vh">Test</h2>${meta}<p class="enunciado" id="enun" tabindex="-1">${esc(q.q)}</p>${cuerpo}<div id="fb"></div><div class="fila-ctrl" id="nav-test"></div>`;
+  if (q.ops) $$(".opcion", p).forEach(b => b.addEventListener("click", () => responder(+b.dataset.k)));
+  if (q.lineas) $$(".lineas button", p).forEach(b => b.addEventListener("click", () => responder(+b.dataset.k)));
+  if (q.orden) { pintarOrden(); $("#b-comprobar").addEventListener("click", () => responder(x.actual.slice())); }
+  if (x.resp !== null) mostrarCorreccion(); else navTest();
+  $("#enun").focus({ preventScroll: true });
+  p.scrollIntoView({ block: "start" });
+}
+function pintarOrden(foco) {
+  const x = T.preguntas[T.i], q = x.q, ol = $("#lista-orden"), hecho = x.resp !== null;
+  ol.innerHTML = x.actual.map((k, pos) => {
+    let cls = "", marca = "";
+    if (hecho) { const ok = k === pos; cls = ok ? "correcta" : "incorrecta"; marca = ok ? "✓" : "✗"; }
+    return `<li class="${cls}"><span class="pos">${pos + 1}</span><code>${resaltar(q.orden[k])}</code>${hecho ? `<span class="marca" aria-label="${marca === "✓" ? "bien colocada" : "mal colocada"}">${marca}</span>` :
+      `<button class="btn small" type="button" data-p="${pos}" data-d="-1" aria-label="Subir línea ${pos + 1}" ${pos === 0 ? "disabled" : ""}>↑</button><button class="btn small" type="button" data-p="${pos}" data-d="1" aria-label="Bajar línea ${pos + 1}" ${pos === x.actual.length - 1 ? "disabled" : ""}>↓</button>`}</li>`;
+  }).join("");
+  $$("button[data-p]", ol).forEach(b => b.addEventListener("click", () => {
+    const pos = +b.dataset.p, d = +b.dataset.d, a = x.actual;
+    [a[pos], a[pos + d]] = [a[pos + d], a[pos]];
+    pintarOrden({ pos: pos + d, d });
+  }));
+  if (foco) {
+    let b = $(`button[data-p="${foco.pos}"][data-d="${foco.d}"]`, ol);
+    if (!b || b.disabled) b = $(`button[data-p="${foco.pos}"]:not([disabled])`, ol);
+    if (b) b.focus();
+  }
+}
+function responder(r) {
+  const x = T.preguntas[T.i], q = x.q;
+  if (x.resp !== null) return;
+  x.resp = r;
+  x.correcta = q.orden ? r.every((v, k) => v === k) : r === q.ok;
+  const d = Almacen.datos(); d.preguntas[q.id] = x.correcta; Almacen.guardar(d);
+  mostrarCorreccion(true);
+}
+function mostrarCorreccion(enfocar) {
+  const x = T.preguntas[T.i], q = x.q, p = $("#test-panel");
+  let correctaTxt = "";
+  if (q.ops) {
+    $$(".opcion", p).forEach((b, j) => {
+      const k = +b.dataset.k; b.disabled = true;
+      if (k === q.ok) { b.classList.add("correcta"); $(".marca", b).textContent = "✓ Correcta"; correctaTxt = `${"ABCD"[j]}) ${q.ops[k]}`; }
+      else if (k === x.resp) { b.classList.add("incorrecta"); $(".marca", b).textContent = "✗ Tu respuesta"; }
+    });
+  } else if (q.lineas) {
+    $$(".lineas button", p).forEach(b => {
+      const k = +b.dataset.k; b.disabled = true;
+      if (k === q.ok) { b.classList.add("correcta"); $(".marca", b).textContent = "✓ Aquí está el error"; }
+      else if (k === x.resp) { b.classList.add("incorrecta"); $(".marca", b).textContent = "✗ Tu respuesta"; }
+    });
+    correctaTxt = `línea ${q.ok + 1}`;
+  } else {
+    pintarOrden(); const bc = $("#b-comprobar"); if (bc) bc.remove();
+    if (!x.correcta) correctaTxt = "el orden siguiente";
+  }
+  const fb = $("#fb");
+  fb.innerHTML = `<div class="feedback ${x.correcta ? "ok" : "mal"}" role="status">
+    <div class="tit">${x.correcta ? "✓ ¡Correcto!" : "✗ Incorrecto"}</div>
+    ${!x.correcta && correctaTxt && !q.orden ? `<p>La respuesta correcta es: <b>${esc(correctaTxt)}</b></p>` : ""}
+    ${!x.correcta && q.orden ? `<p>Orden correcto:</p><div class="codigo"><pre><code>${resaltar(q.orden.join("\n"))}</code></pre></div>` : ""}
+    <p>${esc(q.exp)}</p>
+    <p><a href="#estudio/${q.ap}">📖 Repasar el apartado ${q.ap}: ${esc(TITULOS[q.ap])}</a></p></div>`;
+  navTest();
+  if (enfocar) { const b = $("#b-sig"); if (b) b.focus({ preventScroll: true }); fb.scrollIntoView({ block: "nearest" }); }
+}
+function navTest() {
+  const nav = $("#nav-test"), x = T.preguntas[T.i];
+  nav.innerHTML = "";
+  if (T.i > 0) nav.appendChild(el("button", { class: "btn", type: "button", onclick: () => { T.i--; pintarPregunta(); } }, "← Anterior"));
+  if (x.resp !== null) {
+    const ult = T.i === T.preguntas.length - 1;
+    nav.appendChild(el("button", { class: "btn prim", type: "button", id: "b-sig", onclick: () => { if (ult) terminarTest(); else { T.i++; pintarPregunta(); } } }, ult ? "Ver resultado →" : "Siguiente →"));
+  }
+  nav.appendChild(el("span", { style: "flex:1" }));
+  nav.appendChild(el("button", { class: "btn small", type: "button", onclick: () => { if (confirm("¿Abandonar este test? Las respuestas ya dadas quedan guardadas en tu progreso.")) pantallaInicioTest(); } }, "Abandonar"));
+}
+function terminarTest() {
+  T.terminado = true;
+  const tot = T.preguntas.length, ok = T.preguntas.filter(x => x.correcta).length;
+  const nota = tot ? Math.round(ok / tot * 100) / 10 : 0;
+  const porAp = {};
+  T.preguntas.forEach(x => { const a = porAp[x.q.ap] = porAp[x.q.ap] || [0, 0]; a[1]++; if (x.correcta) a[0]++; });
+  const d = Almacen.datos();
+  d.tests.unshift({ fecha: new Date().toISOString(), nombre: T.nombre, ok, tot, nota });
+  d.tests = d.tests.slice(0, 20); Almacen.guardar(d);
+  const repasar = Object.keys(porAp).filter(a => porAp[a][0] / porAp[a][1] < 0.7);
+  const fallos = T.preguntas.filter(x => !x.correcta).map(x => x.q);
+  const msg = nota >= 9 ? "¡Excelente! Lo tienes dominado." : nota >= 7 ? "¡Bien! Repasa los apartados marcados y lo bordas." : nota >= 5 ? "Aprobado, pero conviene repasar." : "Toca repasar: vuelve a los apartados marcados y prueba otra vez.";
+  $("#test-panel").innerHTML = `<h2 id="tt-test" tabindex="-1">Resultado · ${esc(T.nombre)}</h2>
+  <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="nota-final">${String(nota).replace(".", ",")}<span style="font-size:1.2rem;color:var(--muted)"> / 10</span></div>
+  <div><b>${ok}</b> de ${tot} correctas.<br>${msg}</div></div>
+  <h3>Por apartados</h3>
+  <div class="tabla"><table class="resumen-ap"><thead><tr><th>Apartado</th><th>Aciertos</th><th>Estado</th></tr></thead><tbody>
+  ${Object.keys(porAp).sort((a, b) => a - b).map(a => { const [o, t] = porAp[a], r = o / t; return `<tr><td><a href="#estudio/${a}">${a}. ${esc(TITULOS[a])}</a></td><td><span class="barra-ap" aria-hidden="true"><i style="width:${r * 100}%"></i></span>${o}/${t}</td><td>${r >= 0.7 ? "✓ Bien" : "⚠ Repasar"}</td></tr>`; }).join("")}
+  </tbody></table></div>
+  ${repasar.length ? `<div class="ojo"><h3>⚠ Conviene repasar</h3><ul>${repasar.map(a => `<li><a href="#estudio/${a}">${a}. ${esc(TITULOS[a])}</a> · <a href="#tarjetas/${a}">tarjetas</a></li>`).join("")}</ul></div>` : `<div class="feedback ok"><div class="tit">✓ Ningún apartado por debajo del 70 %</div></div>`}
+  <div class="fila-ctrl">${fallos.length ? `<button class="btn prim" type="button" id="b-fallos">↻ Repetir las ${fallos.length} falladas</button>` : ""}<button class="btn" type="button" id="b-nuevo">Nuevo test</button><a class="btn" href="#progreso">📊 Ver mi progreso</a></div>`;
+  if (fallos.length) $("#b-fallos").addEventListener("click", () => iniciarTest({ lista: fallos, aleatorio: true }));
+  $("#b-nuevo").addEventListener("click", pantallaInicioTest);
+  $("#tt-test").focus();
+}
+
+/* ============================================================
+   PROGRESO
+   ============================================================ */
+function pintarProgreso() {
+  const d = Almacen.datos(), p = $("#prog-panel");
+  const sab = TARJETAS.filter(t => d.tarjetas[t.id] === "sabe").length, rep = TARJETAS.filter(t => d.tarjetas[t.id] === "repasar").length;
+  const resp = PREGUNTAS.filter(q => q.id in d.preguntas), bien = resp.filter(q => d.preguntas[q.id]).length;
+  const filas = Object.keys(TITULOS).map(n => {
+    n = +n;
+    const ts = TARJETAS.filter(t => t.ap === n), qs = PREGUNTAS.filter(q => q.ap === n);
+    const ts_ok = ts.filter(t => d.tarjetas[t.id] === "sabe").length, qr = qs.filter(q => q.id in d.preguntas), q_ok = qr.filter(q => d.preguntas[q.id]).length;
+    const est = !qr.length ? "○ Sin test" : q_ok / qr.length >= 0.7 ? "✓ Bien" : "⚠ Repasar";
+    return `<tr><td><a href="#estudio/${n}">${n}. ${esc(TITULOS[n])}</a></td><td>${d.vistos.includes(n) ? "✓ Sí" : "○ No"}</td>
+    <td><span class="barra-ap" aria-hidden="true"><i style="width:${ts_ok / ts.length * 100}%;background:var(--ok)"></i></span>${ts_ok}/${ts.length}</td>
+    <td><span class="barra-ap" aria-hidden="true"><i style="width:${qr.length ? q_ok / qs.length * 100 : 0}%"></i></span>${q_ok}/${qs.length}</td><td>${est}</td></tr>`;
+  }).join("");
+  p.innerHTML = `<h2 id="tt-prog">📊 Mi progreso</h2>
+  <p>${Almacen.ok ? "Se guarda automáticamente en este navegador." : "⚠ Este navegador no permite guardar: el progreso solo dura mientras la página esté abierta."}</p>
+  <div class="grid-prog">
+    <div class="tarjeta-dato"><span>Apartados visitados</span><b>${d.vistos.length}/13</b></div>
+    <div class="tarjeta-dato"><span>Tarjetas sabidas</span><b>${sab}/${TARJETAS.length}</b><span>${rep} para repasar</span></div>
+    <div class="tarjeta-dato"><span>Preguntas acertadas (último intento)</span><b>${bien}/${PREGUNTAS.length}</b><span>${resp.length} respondidas</span></div>
+  </div>
+  <h3>Por apartados</h3>
+  <div class="tabla"><table><thead><tr><th>Apartado</th><th>Visitado</th><th>Tarjetas sabidas</th><th>Preguntas acertadas</th><th>Estado</th></tr></thead><tbody>${filas}</tbody></table></div>
+  <h3>Últimos tests</h3>
+  ${d.tests.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Test</th><th>Aciertos</th><th>Nota</th></tr></thead><tbody>${d.tests.map(t => `<tr><td>${new Date(t.fecha).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}</td><td>${esc(t.nombre)}</td><td>${t.ok}/${t.tot}</td><td><b>${String(t.nota).replace(".", ",")}</b>${t.nota >= 5 ? " ✓" : " ✗"}</td></tr>`).join("")}</tbody></table></div>` : "<p>Todavía no has terminado ningún test.</p>"}
+  <div class="fila-ctrl" style="margin-top:20px"><button class="btn bad" type="button" id="b-borrar">🗑 Borrar todo mi progreso</button></div>`;
+  $("#b-borrar").addEventListener("click", () => {
+    if (!confirm("¿Seguro que quieres borrar todo tu progreso (tarjetas, respuestas y tests)? No se puede deshacer.")) return;
+    Almacen.borrar(); T = null; construirIndice(); pintarProgreso();
+    $("#b-borrar").focus();
+  });
+}
+
+/* ============================================================
+   ARRANQUE
+   ============================================================ */
+(function init() {
+  if (!Almacen.ok) avisoStorage();
+  const temas = ["auto", "light", "dark"];
+  let tema = Almacen.tema(); if (!temas.includes(tema)) tema = "auto";
+  aplicarTema(tema);
+  $("#btn-tema").addEventListener("click", () => { tema = temas[(temas.indexOf(tema) + 1) % 3]; Almacen.setTema(tema); aplicarTema(tema); });
+  prepararCodigos();
+  construirIndice();
+  piesApartados();
+  $("#btn-indice").addEventListener("click", () => {
+    const ab = $("#indice").classList.toggle("abierto");
+    $("#btn-indice").setAttribute("aria-expanded", String(ab));
+    if (ab) $("#indice a").focus();
+  });
+  window.addEventListener("hashchange", enrutar);
+  enrutar();
+})();
+</script>
+</body>
+</html>
